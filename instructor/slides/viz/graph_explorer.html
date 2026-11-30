@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Graph Traversal Explorer</title>
+<!--
+  BFS and DFS exactly as on the 2024W1 slides (lec112724-BFS, lec120224-DFS),
+  with the wrapper that restarts in every unvisited vertex. Neighbours are
+  visited in adjacency-list order, the convention PrairieLearn's
+  v3_Graphs_traversal uses. BFS labels edges discovery/cross, DFS
+  discovery/back.
+
+  One step = one edge check (or a dequeue / call / return).
+
+  URL parameters:  ?mode=bfs|dfs  &start=A  &extra=1 (adds the I-J-K component)
+                   &counts=1 (show the counts bar)  &step=N (jump to step N)
+-->
+<style>
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: #fafafa; color: #333; overflow: hidden; }
+  .wrap { display: flex; flex-direction: column; height: 100%; box-sizing: border-box; padding: 10px 18px; }
+  .controls { display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap; margin-bottom: 8px; }
+  .controls label { font-size: 15px; display: flex; align-items: center; gap: 5px; }
+  select { padding: 6px 8px; font-size: 15px; border: 2px solid #ddd; border-radius: 6px; background: white; }
+  button { padding: 8px 16px; font-size: 15px; border: none; border-radius: 6px; cursor: pointer; font-weight: 500; color: white; }
+  button:disabled { background: #c8cdd2 !important; cursor: default; }
+  .step-btn { background: #2c3e50; } .run-btn { background: #5cb85c; } .reset-btn { background: #f0ad4e; } .back-btn { background: #7f8c8d; }
+  .main { flex: 1; display: flex; gap: 16px; min-height: 0; }
+  .graph { flex: 1.45; background: white; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); min-width: 0; }
+  .graph svg { width: 100%; height: 100%; display: block; }
+  .side { flex: 1; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+  .card { background: white; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); padding: 8px 12px; }
+  .card h3 { margin: 0 0 6px 0; font-size: 14px; color: #777; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+  table.adj { border-collapse: collapse; font-family: Menlo, Consolas, monospace; font-size: 18px; }
+  table.adj td { padding: 1px 6px; }
+  table.adj td.v { font-weight: bold; border-right: 2px solid #999; padding-right: 10px; }
+  table.adj tr.cur td.v { background: #f0ad4e; color: white; border-radius: 4px; }
+  table.adj span.n { display: inline-block; width: 1.3em; text-align: center; border-radius: 4px; }
+  table.adj span.n.cur { background: #f0ad4e; color: white; }
+  table.adj span.n.seen { color: #bbb; }
+  .bag { display: flex; gap: 6px; flex-wrap: wrap; min-height: 34px; align-items: center; font-family: Menlo, Consolas, monospace; font-size: 18px; }
+  .bag.stack { flex-direction: column-reverse; align-items: flex-start; flex-wrap: nowrap; }
+  .chip { border: 2px solid #333; border-radius: 5px; padding: 1px 8px; background: #f9e79f; }
+  .chip.top { background: #f0ad4e; color: white; }
+  .bagnote { font-size: 13px; color: #888; }
+  .order { font-family: Menlo, Consolas, monospace; font-size: 19px; min-height: 24px; letter-spacing: 0.1em; }
+  .msg { font-size: 17px; min-height: 48px; line-height: 1.35; }
+  .counts { font-size: 15px; display: flex; gap: 14px; flex-wrap: wrap; }
+  .counts b { font-family: Menlo, Consolas, monospace; }
+  .legend { font-size: 13px; color: #555; display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+  .legend svg { vertical-align: middle; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="controls">
+    <label><select id="mode"><option value="bfs">BFS (queue)</option><option value="dfs">DFS (recursion)</option></select></label>
+    <label>start <select id="start"></select></label>
+    <label><input type="checkbox" id="extra"> second component</label>
+    <label><input type="checkbox" id="showCounts"> counts</label>
+    <button class="back-btn" id="backBtn">&#9664; Back</button>
+    <button class="step-btn" id="stepBtn">Step &#9654;</button>
+    <button class="run-btn" id="runBtn">Run</button>
+    <button class="reset-btn" id="resetBtn">Reset</button>
+  </div>
+  <div class="main">
+    <div class="graph"><svg id="svg" viewBox="0 0 820 560"></svg></div>
+    <div class="side">
+      <div class="card"><h3>Adjacency lists</h3><table class="adj" id="adj"></table></div>
+      <div class="card"><h3 id="bagTitle">Queue</h3><div class="bag" id="bag"></div></div>
+      <div class="card"><h3>Visit order</h3><div class="order" id="order"></div></div>
+      <div class="card"><div class="msg" id="msg"></div></div>
+      <div class="card hidden" id="countsCard"><div class="counts" id="counts"></div></div>
+      <div class="legend" id="legend"></div>
+    </div>
+  </div>
+</div>
+<script>
+const POS = { A:[226,80], B:[100,214], C:[346,214], D:[592,214], E:[222,352], F:[468,352], G:[340,488], H:[600,488],
+              I:[740,120], J:[740,290], K:[740,460] };
+const ADJ_MAIN = { A:'CBD', B:'ACE', C:'BADEF', D:'ACFH', E:'BCG', F:'CDG', G:'EFH', H:'DG' };
+const ADJ_EXTRA = { I:'J', J:'IK', K:'J' };
+const COMP_FILL = ['#cfe8ef', '#d5ecc2', '#f5d5e5', '#e5dcf5'];
+const C = { unexplored:'#bbb', cur:'#f0ad4e', discovery:'#2c3e50', cross:'#d9534f', back:'#8e44ad' };
+
+const params = new URLSearchParams(location.search);
+const $ = id => document.getElementById(id);
+let steps = [], at = 0, timer = null;
+
+function graph() {
+  const adj = {};
+  for (const [v, s] of Object.entries(ADJ_MAIN)) adj[v] = s.split('');
+  if ($('extra').checked) for (const [v, s] of Object.entries(ADJ_EXTRA)) adj[v] = s.split('');
+  return adj;
+}
+const ek = (u, w) => u < w ? u + w : w + u;
+
+// ---------- simulation: record a snapshot per step ----------
+function simulate() {
+  const adj = graph(), V = Object.keys(adj), mode = $('mode').value;
+  const vstate = {}, elabel = {}, dist = {}, comp = {};
+  V.forEach(v => vstate[v] = 'unvisited');
+  for (const v of V) for (const w of adj[v]) elabel[ek(v, w)] = 'unexplored';
+  const order = []; let bag = []; let ncomp = 0, checks = 0;
+  const out = [];
+  const snap = (msg, cur, curEdge, row, col) => out.push({
+    vstate: {...vstate}, elabel: {...elabel}, dist: {...dist}, comp: {...comp}, order: [...order],
+    bag: bag.map(x => typeof x === 'string' ? x : x.v), msg, cur, curEdge, row, col, ncomp, checks });
+
+  snap(mode === 'bfs' ? 'BFS: every vertex starts unvisited, every edge unexplored.'
+                      : 'DFS: every vertex starts unvisited, every edge unexplored.');
+  const start = $('start').value;
+  const roots = [start, ...V.filter(v => v !== start)];
+
+  for (const s of roots) {
+    if (vstate[s] !== 'unvisited') continue;
+    ncomp++;
+    const why = ncomp === 1 ? `Start at ${s}.` : `${s} is still unvisited, so the outer loop starts a new search there: component ${ncomp}.`;
+    if (mode === 'bfs') {
+      vstate[s] = 'inbag'; dist[s] = 0; comp[s] = ncomp; order.push(s); bag.push(s);
+      snap(`${why} Mark ${s} visited and enqueue it.`, s);
+      while (bag.length) {
+        const v = bag.shift(); vstate[v] = 'current';
+        snap(`Dequeue ${v}. Check each neighbour in ${v}'s list.`, v, null, v);
+        adj[v].forEach((w, i) => {
+          const e = ek(v, w); checks++;
+          if (vstate[w] === 'unvisited') {
+            elabel[e] = 'discovery'; vstate[w] = 'inbag'; dist[w] = dist[v] + 1; comp[w] = ncomp; order.push(w); bag.push(w);
+            snap(`${w} is unvisited: (${v},${w}) is a <b>discovery</b> edge. Mark ${w} visited, enqueue it.`, v, e, v, i);
+          } else if (elabel[e] === 'unexplored') {
+            elabel[e] = 'cross';
+            snap(`${w} is already visited and (${v},${w}) is unexplored: <b>cross</b> edge.`, v, e, v, i);
+          } else {
+            snap(`(${v},${w}) is already labelled. Nothing to do.`, v, e, v, i);
+          }
+        });
+        vstate[v] = 'done';
+      }
+      snap(`Queue empty: component ${ncomp} is done.`);
+    } else {
+      // recursive DFS, simulated with an explicit call stack of frames
+      const visit = (v, from) => {
+        vstate[v] = 'current'; comp[v] = ncomp; order.push(v); dist[v] = order.length;
+        bag.forEach(f => vstate[f.v] = 'onstack');
+        bag.push({v, i: 0});
+        snap(from ? `Call DFS(${v}). Mark ${v} visited.` : `${why} Call DFS(${s}). Mark ${s} visited.`, v, null, v);
+      };
+      visit(s, null);
+      while (bag.length) {
+        const f = bag[bag.length - 1], v = f.v;
+        vstate[v] = 'current';
+        if (f.i < adj[v].length) {
+          const i = f.i++, w = adj[v][i], e = ek(v, w); checks++;
+          if (vstate[w] === 'unvisited') {
+            elabel[e] = 'discovery';
+            snap(`${w} is unvisited: (${v},${w}) is a <b>discovery</b> edge. Recurse on ${w}.`, v, e, v, i);
+            visit(w, v);
+          } else if (elabel[e] === 'unexplored') {
+            elabel[e] = 'back';
+            snap(`${w} is already visited and (${v},${w}) is unexplored: <b>back</b> edge.`, v, e, v, i);
+          } else {
+            snap(`(${v},${w}) is already labelled. Nothing to do.`, v, e, v, i);
+          }
+        } else {
+          bag.pop(); vstate[v] = 'done';
+          if (bag.length) vstate[bag[bag.length - 1].v] = 'current';
+          snap(`${v}'s list is finished: DFS(${v}) returns${bag.length ? ` to DFS(${bag[bag.length - 1].v})` : ''}.`,
+               bag.length ? bag[bag.length - 1].v : null, null, bag.length ? bag[bag.length - 1].v : null);
+        }
+      }
+      snap(`Call stack empty: component ${ncomp} is done.`);
+    }
+  }
+  const n = V.length, m = Object.keys(elabel).length;
+  snap(`Done. ${n} vertices, ${m} edges, ${ncomp} component${ncomp > 1 ? 's' : ''}. Every edge was checked twice: ${checks} checks.`);
+  return out;
+}
+
+// ---------- drawing ----------
+function draw() {
+  const st = steps[at], adj = graph(), mode = $('mode').value, svg = $('svg');
+  let h = '';
+  const drawn = new Set();
+  for (const v in adj) for (const w of adj[v]) {
+    const e = ek(v, w); if (drawn.has(e)) continue; drawn.add(e);
+    const [x1, y1] = POS[e[0]], [x2, y2] = POS[e[1]], lab = st.elabel[e];
+    let col = C[lab], wd = lab === 'discovery' ? 7 : 3, dash = (lab === 'cross' || lab === 'back') ? '12 8' : '';
+    if (st.curEdge === e) { h += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${C.cur}" stroke-width="16" stroke-linecap="round" opacity="0.55"/>`; }
+    h += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${col}" stroke-width="${wd}" stroke-dasharray="${dash}" stroke-linecap="round"/>`;
+  }
+  for (const v in adj) {
+    const [x, y] = POS[v], s = st.vstate[v];
+    const fill = s === 'unvisited' ? 'white' : s === 'current' ? C.cur : (s === 'inbag' || s === 'onstack') ? '#f9e79f'
+               : COMP_FILL[(st.comp[v] - 1) % COMP_FILL.length];
+    h += `<circle cx="${x}" cy="${y}" r="30" fill="${fill}" stroke="#333" stroke-width="3"/>`;
+    h += `<text x="${x}" y="${y + 10}" text-anchor="middle" font-size="30" font-weight="bold" fill="${s === 'current' ? 'white' : '#333'}">${v}</text>`;
+    if (st.dist[v] !== undefined) {
+      h += `<rect x="${x + 22}" y="${y - 50}" width="34" height="26" rx="6" fill="white" stroke="#999"/>`;
+      h += `<text x="${x + 39}" y="${y - 30}" text-anchor="middle" font-size="19" fill="#555">${st.dist[v]}</text>`;
+    }
+  }
+  svg.innerHTML = h;
+
+  // adjacency table
+  let t = '';
+  for (const v in adj) {
+    const seenUpTo = (st.row === v) ? st.col : -1;
+    t += `<tr class="${st.row === v ? 'cur' : ''}"><td class="v">${v}</td><td>` +
+      adj[v].map((w, i) => `<span class="n ${st.row === v && i === st.col ? 'cur' : (st.row === v && i < seenUpTo ? 'seen' : '')}">${w}</span>`).join('') +
+      `</td></tr>`;
+  }
+  $('adj').innerHTML = t;
+
+  const bag = $('bag');
+  bag.className = 'bag' + (mode === 'dfs' ? ' stack' : '');
+  if (mode === 'bfs') {
+    bag.innerHTML = st.bag.length ? '<span class="bagnote">front →</span>' + st.bag.map(v => `<span class="chip">${v}</span>`).join('') + '<span class="bagnote">← back</span>'
+                                  : '<span class="bagnote">(empty)</span>';
+  } else {
+    bag.innerHTML = st.bag.length ? st.bag.map((v, i) => `<span class="chip ${i === st.bag.length - 1 ? 'top' : ''}">DFS(${v})</span>`).join('')
+                                  : '<span class="bagnote">(empty)</span>';
+  }
+  $('order').textContent = st.order.join(' ');
+  $('msg').innerHTML = st.msg;
+
+  const lab = Object.values(st.elabel);
+  const nd = lab.filter(x => x === 'discovery').length, other = lab.filter(x => x === 'cross' || x === 'back').length;
+  $('counts').innerHTML = `n = <b>${Object.keys(adj).length}</b> m = <b>${lab.length}</b> components = <b>${st.ncomp}</b>` +
+    ` discovery = <b>${nd}</b> ${mode === 'bfs' ? 'cross' : 'back'} = <b>${other}</b> edge checks = <b>${st.checks}</b>`;
+
+  $('backBtn').disabled = at === 0;
+  $('stepBtn').disabled = $('runBtn').disabled = at === steps.length - 1;
+}
+
+function legend() {
+  const mode = $('mode').value;
+  const line = (col, w, dash) => `<svg width="34" height="12"><line x1="2" y1="6" x2="32" y2="6" stroke="${col}" stroke-width="${w}" stroke-dasharray="${dash}"/></svg>`;
+  const dot = f => `<svg width="16" height="16"><circle cx="8" cy="8" r="6" fill="${f}" stroke="#333" stroke-width="1.5"/></svg>`;
+  $('legend').innerHTML =
+    `<span>${line(C.discovery, 5, '')} discovery</span>` +
+    (mode === 'bfs' ? `<span>${line(C.cross, 3, '6 4')} cross</span>` : `<span>${line(C.back, 3, '6 4')} back</span>`) +
+    `<span>${dot(C.cur)} current</span><span>${dot('#f9e79f')} ${mode === 'bfs' ? 'in queue' : 'on stack'}</span>` +
+    `<span>${dot(COMP_FILL[0])} finished</span>` +
+    `<span>badge: ${mode === 'bfs' ? 'distance from start' : 'visit order'}</span>`;
+  $('bagTitle').textContent = mode === 'bfs' ? 'Queue' : 'Call stack (top on top)';
+}
+
+function reset() {
+  stop();
+  const keep = $('start').value || params.get('start') || 'A';
+  const V = Object.keys(graph());
+  $('start').innerHTML = V.map(v => `<option>${v}</option>`).join('');
+  $('start').value = V.includes(keep) ? keep : 'A';
+  steps = simulate(); at = 0; legend(); draw();
+}
+function stop() { clearInterval(timer); timer = null; $('runBtn').textContent = 'Run'; }
+function step(d) { at = Math.max(0, Math.min(steps.length - 1, at + d)); draw(); if (at === steps.length - 1) stop(); }
+
+$('stepBtn').onclick = () => { stop(); step(1); };
+$('backBtn').onclick = () => { stop(); step(-1); };
+$('runBtn').onclick = () => {
+  if (timer) { stop(); return; }
+  $('runBtn').textContent = 'Pause'; $('runBtn').disabled = false;
+  timer = setInterval(() => step(1), 650);
+};
+$('resetBtn').onclick = reset;
+$('mode').onchange = reset; $('start').onchange = reset; $('extra').onchange = reset;
+$('showCounts').onchange = () => $('countsCard').classList.toggle('hidden', !$('showCounts').checked);
+
+if (params.get('mode') === 'dfs') $('mode').value = 'dfs';
+if (params.get('extra') === '1') $('extra').checked = true;
+if (params.get('counts') === '1') { $('showCounts').checked = true; $('countsCard').classList.remove('hidden'); }
+reset();
+if (params.get('step')) { at = Math.min(steps.length - 1, +params.get('step')); draw(); }
+</script>
+</body>
+</html>
