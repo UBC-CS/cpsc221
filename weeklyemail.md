@@ -51,7 +51,7 @@ The news:
 5. **Final Practice opens Wednesday night, 12/02**, and stays open through
    the exam period. The final is [[date]].
 
-6. **Examlet 8**: [[average / comment]]
+6. **Examlet 8**: the average was 82%. Much better!
 
 See you in class tomorrow!
 
