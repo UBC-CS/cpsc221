@@ -1,0 +1,554 @@
+---
+title: "{{< var course.code >}}"
+subtitle: "Graph Traversal: Whatever-First Search"
+
+# Monday 11/30, in class. All of traversal in one lesson. A mix of DSCI221's
+# 06_mon_bfs (maze hook, Erickson's whatever-first search, one algorithm with
+# a different bag) and 2024W1's lec112724-BFS / lec120224-DFS (the A-H graph
+# and its adjacency lists, the labelling pseudocode, the running-time slide).
+#
+# Vocabulary is 2024's and PrairieLearn's: discovery / cross (BFS),
+# discovery / back (DFS). Neighbours in adjacency-list order, as in
+# v3_Graphs_traversal. DFS is shown recursively, as 2024 and the PL server
+# code do, which sidesteps the "stack + mark-on-insert is not quite DFS"
+# wrinkle.
+#
+# viz/maze_explorer.html is DSCI221's, copied unchanged.
+# viz/graph_explorer.html is new: ?mode=bfs|dfs &extra=1 (I-J-K component)
+# &counts=1 &step=N.
+#
+# Left out for time: topological sort, discovery/finish times, state-space
+# search (word ladders etc.).
+---
+## Today {.smaller}
+
+**Announcements**
+
+- **Examlet 9** is Thursday to Sunday: graphs and disjoint sets
+- **PEX9** is open; **Final Practice** opens Wednesday night
+- **Lab Graphs** is due Sunday 12/06
+- **HW3** is due Monday 12/07
+
+\
+
+**Today:** Graph traversal
+
+- One algorithm, two bags: BFS and DFS
+- What a traversal tells us: components, cycles
+- Running time
+
+
+## The Maze
+
+:::: {.columns}
+::: {.column width="50%"}
+Imagine yourself in a complex maze.
+
+&nbsp;
+
+**How do you explore systematically?**
+
+&nbsp;
+
+[Ariadne and the Minotaur (video)](https://www.youtube.com/watch?v=8qrZ1clEp-Y)
+:::
+::: {.column width="50%"}
+![](images/lecture-31/su4ariadne.png){height="480"}
+:::
+::::
+
+::: notes
+Ariadne, Theseus and the Minotaur. We don't have yarn!
+:::
+
+
+## {background-iframe="viz/maze_explorer.html" background-interactive="true"}
+
+::: notes
+Run it with Bag, then Stack, then Queue. Same maze each time ("New Maze"
+only when you want a different one).
+:::
+
+
+## What Did You Notice?
+
+&nbsp;
+
+-
+
+-
+
+-
+
+-
+
+::: notes
+Bag (random): chaotic, different every time, hard to reason about.
+
+Stack: goes deep, backtracks when stuck. Predictable.
+
+Queue: spreads out evenly, finishes everything at distance 1 before
+distance 2. Predictable.
+:::
+
+
+## A Maze Is a Graph {.smaller}
+
+:::: {.columns}
+::: {.column width="50%"}
+V: &emsp; [rooms]{style="color:#3c78d8; font-style:italic"}
+
+E: &emsp; [$(u,v)$ if there is a doorway between $u$ and $v$]{style="color:#3c78d8; font-style:italic"}
+
+&nbsp;
+
+The shape of the rooms is irrelevant.
+
+&nbsp;
+
+Each step uses one operation:\
+list the neighbours of the current room.
+:::
+::: {.column width="50%"}
+**Graph Traversal**
+
+*Objective:* visit every vertex and every edge.
+
+*Purpose:* find interesting structure in the graph.
+
+&nbsp;
+
+Compared with a tree traversal:
+
+| Tree | Graph |
+|---|---|
+| Ordered | |
+| Obvious start | |
+| Acyclic | |
+:::
+::::
+
+::: notes
+Graph column: no order among neighbours (we'll use adjacency-list order);
+no obvious start (pick one, then restart); cycles, so we must remember
+where we've been.
+:::
+
+
+## Whatever-First Search {.smaller .algo}
+
+```{=html}
+<style>
+.reveal .algo div.sourceCode, .reveal .algo pre, .reveal .algo pre code, .reveal .algo pre code span { font-size: 21px !important; }
+.reveal .algo pre code { max-height: none !important; }
+.reveal .algo pre { width: 100%; }
+</style>
+```
+
+:::: {.columns}
+::: {.column width="55%"}
+```cpp
+WFS(G, s):
+  mark s VISITED
+  bag.put(s)
+  while bag is not empty:
+    v = bag.take()
+    for each w adjacent to v:
+      if w is UNVISITED:
+        mark w VISITED
+        bag.put(w)
+```
+
+[Jeff Erickson, *Algorithms*]{style="font-size:0.75em"}
+:::
+::: {.column width="45%"}
+Each type of bag is just an ordering structure.
+
+&nbsp;
+
+| Bag | Search |
+|---|---|
+| Queue | |
+| Stack | |
+| Priority queue | |
+:::
+::::
+
+::: notes
+Queue: breadth-first. Stack: depth-first. Priority queue: best-first,
+which is Dijkstra and Prim, coming soon.
+:::
+
+
+## BFS, by Example {.smaller .algo2}
+
+:::: {.columns}
+::: {.column width="37%"}
+```{=html}
+<svg viewBox="60 40 590 490" width="78%">
+<g stroke="#333" stroke-width="3">
+<line x1="226" y1="80" x2="100" y2="214"/><line x1="226" y1="80" x2="346" y2="214"/>
+<line x1="226" y1="80" x2="592" y2="214"/><line x1="100" y1="214" x2="346" y2="214"/>
+<line x1="100" y1="214" x2="222" y2="352"/><line x1="346" y1="214" x2="592" y2="214"/>
+<line x1="346" y1="214" x2="222" y2="352"/><line x1="346" y1="214" x2="468" y2="352"/>
+<line x1="592" y1="214" x2="468" y2="352"/><line x1="592" y1="214" x2="600" y2="488"/>
+<line x1="222" y1="352" x2="340" y2="488"/><line x1="468" y1="352" x2="340" y2="488"/>
+<line x1="340" y1="488" x2="600" y2="488"/>
+</g>
+<g fill="#cfe8ef" stroke="#333" stroke-width="3">
+<circle cx="226" cy="80" r="30"/><circle cx="100" cy="214" r="30"/><circle cx="346" cy="214" r="30"/>
+<circle cx="592" cy="214" r="30"/><circle cx="222" cy="352" r="30"/><circle cx="468" cy="352" r="30"/>
+<circle cx="340" cy="488" r="30"/><circle cx="600" cy="488" r="30"/>
+</g>
+<g font-family="sans-serif" font-size="30" fill="#333" text-anchor="middle">
+<text x="226" y="90">A</text><text x="100" y="224">B</text><text x="346" y="224">C</text>
+<text x="592" y="224">D</text><text x="222" y="362">E</text><text x="468" y="362">F</text>
+<text x="340" y="498">G</text><text x="600" y="498">H</text>
+</g>
+</svg>
+```
+
+Queue: &emsp; \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+
+Visit order: &emsp; \_\_\_\_\_\_\_\_\_\_\_\_
+:::
+::: {.column width="28%"}
+```{=html}
+<table class="gadj">
+<tr><th>d</th><th>p</th><th></th><th></th></tr>
+<tr><td></td><td></td><td>A</td><td>C B D</td></tr>
+<tr><td></td><td></td><td>B</td><td>A C E</td></tr>
+<tr><td></td><td></td><td>C</td><td>B A D E F</td></tr>
+<tr><td></td><td></td><td>D</td><td>A C F H</td></tr>
+<tr><td></td><td></td><td>E</td><td>B C G</td></tr>
+<tr><td></td><td></td><td>F</td><td>C D G</td></tr>
+<tr><td></td><td></td><td>G</td><td>E F H</td></tr>
+<tr><td></td><td></td><td>H</td><td>D G</td></tr>
+</table>
+<style>
+.reveal .gadj { border-collapse: collapse; margin: 0 auto; font-size: 0.95em; }
+.reveal .gadj th, .reveal .gadj td { border-bottom: 1px solid #999 !important; padding: 0.1em 0.6em !important; }
+.reveal .gadj td:nth-child(1), .reveal .gadj td:nth-child(2) { width: 2.2em; border-right: 1px solid #999 !important; }
+.reveal .gadj td:nth-child(3) { font-weight: bold; border-right: 2px solid #333 !important; }
+.reveal .gadj td:nth-child(4) { font-family: monospace; white-space: pre; }
+</style>
+```
+:::
+::: {.column width="35%"}
+```cpp
+WFS(G, s):
+  mark s VISITED
+
+  bag.put(s)
+  while bag is not empty:
+    v = bag.take()
+    for each w adjacent to v:
+      if w is UNVISITED:
+        mark w VISITED
+
+        bag.put(w)
+```
+```{=html}
+<style>
+.reveal .algo2 div.sourceCode, .reveal .algo2 pre, .reveal .algo2 pre code, .reveal .algo2 pre code span { font-size: 18px !important; }
+.reveal .algo2 pre code { max-height: none !important; }
+</style>
+```
+:::
+::::
+
+::: notes
+Start at A. d = distance from A, p = the vertex that discovered it.
+Neighbours in the order of the list. Mark discovery edges bold, cross
+edges dashed, then check against the explorer.
+
+BFS order from A: A C B D E F H G.
+:::
+
+
+## {background-iframe="viz/graph_explorer.html?mode=bfs" background-interactive="true"}
+
+
+## BFS {.smaller .algo}
+
+:::: {.columns}
+::: {.column width="42%"}
+```cpp
+BFS(G):
+  for all u in G.vertices()
+    setLabel(u, UNEXPLORED)
+  for all e in G.edges()
+    setLabel(e, UNEXPLORED)
+  for all v in G.vertices()
+    if getLabel(v) == UNEXPLORED
+      BFS(G, v)
+```
+:::
+::: {.column width="58%"}
+```cpp
+BFS(G, v):
+  queue q
+  setLabel(v, VISITED)
+  q.enqueue(v)
+  while !q.isEmpty()
+    v = q.dequeue()
+    for all w in G.adjacentVertices(v)
+      if getLabel(w) == UNEXPLORED
+        setLabel((v,w), DISCOVERY)
+        setLabel(w, VISITED)
+        q.enqueue(w)
+      else if getLabel((v,w)) == UNEXPLORED
+        setLabel((v,w), CROSS)
+```
+:::
+::::
+
+Labels every vertex, and labels every edge **discovery** or **cross**.
+
+
+## BFS: Observations {.smaller}
+
+The discovery edges form a \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_.
+
+$d(v)$ is \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_.
+
+If $(u, w)$ is a cross edge, then $|d(u) - d(w)| \le$ \_\_\_\_\_\_\_\_.
+
+To find the path from $A$ to $v$: \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_.
+
+&nbsp;
+
+Number of connected components: \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+
+$G$ has a cycle exactly when \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+
+::: notes
+A spanning tree (of the component). The length of the shortest path from
+the start to v: BFS finds shortest paths, counted in edges. At most 1.
+Follow p back from v to A.
+
+Components: the number of times the outer loop in BFS(G) calls BFS(G, v).
+Each call explores exactly one component.
+
+Cycle: exactly when some edge is labelled cross. That edge plus the tree
+paths from its endpoints up to their common ancestor is a cycle. No cross
+edges: the graph is a forest.
+:::
+
+
+## DFS, by Example {.smaller .algo2}
+
+:::: {.columns}
+::: {.column width="37%"}
+```{=html}
+<svg viewBox="60 40 590 490" width="78%">
+<g stroke="#333" stroke-width="3">
+<line x1="226" y1="80" x2="100" y2="214"/><line x1="226" y1="80" x2="346" y2="214"/>
+<line x1="226" y1="80" x2="592" y2="214"/><line x1="100" y1="214" x2="346" y2="214"/>
+<line x1="100" y1="214" x2="222" y2="352"/><line x1="346" y1="214" x2="592" y2="214"/>
+<line x1="346" y1="214" x2="222" y2="352"/><line x1="346" y1="214" x2="468" y2="352"/>
+<line x1="592" y1="214" x2="468" y2="352"/><line x1="592" y1="214" x2="600" y2="488"/>
+<line x1="222" y1="352" x2="340" y2="488"/><line x1="468" y1="352" x2="340" y2="488"/>
+<line x1="340" y1="488" x2="600" y2="488"/>
+</g>
+<g fill="#cfe8ef" stroke="#333" stroke-width="3">
+<circle cx="226" cy="80" r="30"/><circle cx="100" cy="214" r="30"/><circle cx="346" cy="214" r="30"/>
+<circle cx="592" cy="214" r="30"/><circle cx="222" cy="352" r="30"/><circle cx="468" cy="352" r="30"/>
+<circle cx="340" cy="488" r="30"/><circle cx="600" cy="488" r="30"/>
+</g>
+<g font-family="sans-serif" font-size="30" fill="#333" text-anchor="middle">
+<text x="226" y="90">A</text><text x="100" y="224">B</text><text x="346" y="224">C</text>
+<text x="592" y="224">D</text><text x="222" y="362">E</text><text x="468" y="362">F</text>
+<text x="340" y="498">G</text><text x="600" y="498">H</text>
+</g>
+</svg>
+```
+
+Call stack: &emsp; \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+
+Visit order: &emsp; \_\_\_\_\_\_\_\_\_\_\_\_
+:::
+::: {.column width="28%"}
+```{=html}
+<table class="gadj gdfs">
+<tr><th>p</th><th></th><th></th></tr>
+<tr><td></td><td>A</td><td>C B D</td></tr>
+<tr><td></td><td>B</td><td>A C E</td></tr>
+<tr><td></td><td>C</td><td>B A D E F</td></tr>
+<tr><td></td><td>D</td><td>A C F H</td></tr>
+<tr><td></td><td>E</td><td>B C G</td></tr>
+<tr><td></td><td>F</td><td>C D G</td></tr>
+<tr><td></td><td>G</td><td>E F H</td></tr>
+<tr><td></td><td>H</td><td>D G</td></tr>
+</table>
+<style>
+.reveal .gdfs td:nth-child(2) { font-weight: bold; border-right: 2px solid #333 !important; width: auto; }
+.reveal .gdfs td:nth-child(3) { font-family: monospace; white-space: pre; font-weight: normal; border-right: none !important; }
+</style>
+```
+:::
+::: {.column width="35%"}
+```cpp
+DFS(G, v):
+  mark v VISITED
+  for each w adjacent to v:
+    if w is UNVISITED:
+
+      DFS(G, w)
+```
+:::
+::::
+
+::: notes
+Same graph, same lists, start at A. DFS order from A: A C B E G F D H.
+p = the vertex whose call discovered it (write p[w] = v on the blank
+line 5). p: B<-C, C<-A, D<-F, E<-B, F<-G, G<-E, H<-D.
+No d column: depth in the DFS tree is not distance (H is at depth 7
+but 2 edges from A). Worth saying out loud if anyone asks.
+Back edges: AB, CE, CF, CD, AD, GH.
+:::
+
+
+## {background-iframe="viz/graph_explorer.html?mode=dfs" background-interactive="true"}
+
+
+## DFS {.smaller .algo}
+
+:::: {.columns}
+::: {.column width="42%"}
+```cpp
+DFS(G):
+  for all u in G.vertices()
+    setLabel(u, UNEXPLORED)
+  for all e in G.edges()
+    setLabel(e, UNEXPLORED)
+  for all v in G.vertices()
+    if getLabel(v) == UNEXPLORED
+      DFS(G, v)
+```
+:::
+::: {.column width="58%"}
+```cpp
+DFS(G, v):
+  setLabel(v, VISITED)
+  for all w in G.adjacentVertices(v)
+    if getLabel(w) == UNEXPLORED
+      setLabel((v,w), DISCOVERY)
+      DFS(G, w)
+    else if getLabel((v,w)) == UNEXPLORED
+      setLabel((v,w), BACK)
+```
+
+&nbsp;
+
+Where's the stack?\
+\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+:::
+::::
+
+Labels every vertex, and labels every edge **discovery** or **back**.
+
+::: notes
+The stack is the call stack. A back edge goes from v to one of v's
+ancestors in the DFS tree.
+:::
+
+
+## DFS: Observations {.smaller}
+
+The discovery edges form a \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_.
+
+If $(u, w)$ is a back edge, then $w$ is \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_ of $u$.
+
+To find a path from $A$ to $v$: \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_.
+
+Is it a shortest path? \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+
+&nbsp;
+
+Number of connected components: \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+
+$G$ has a cycle exactly when \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+
+::: notes
+A spanning tree (of the component). A back edge goes to an ancestor in the
+DFS tree. Follow p back from v to A, but it need not be shortest: in our
+example H is 7 tree edges from A, but A-D-H is 2.
+
+Components: the number of times the outer loop in DFS(G) calls DFS(G, v).
+
+Cycle: exactly when some edge is labelled back. The back edge plus the
+tree path from w down to u is a cycle. No back edges: a forest.
+:::
+
+
+## Counting Edges {.smaller}
+
+$n$ vertices, $m$ edges, $c$ connected components.
+
+&nbsp;
+
+Discovery edges: &emsp; \_\_\_\_\_\_\_\_\_\_
+
+Non-discovery edges: &emsp; \_\_\_\_\_\_\_\_\_\_
+
+&nbsp;
+
+The graph is acyclic exactly when \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_.
+
+&nbsp;
+
+[Our example: $n = 8$, $m = 13$, $c = 1$.]{style="color:#3c78d8; font-style:italic"}
+
+::: notes
+Each component's discovery edges form a spanning tree: $n_i - 1$ edges.
+Sum: $n - c$. Non-discovery: $m - n + c$. Acyclic exactly when
+$m = n - c$, i.e. no non-discovery edges. Example: 7 discovery, 6
+non-discovery, for both BFS and DFS.
+:::
+
+
+## Running Time {.smaller}
+
+Adjacency list, $n$ vertices, $m$ edges.
+
+:::: {.columns}
+::: {.column width="55%"}
+Labelling vertices: &emsp; \_\_\_\_\_\_\_\_
+
+Labelling edges: &emsp; \_\_\_\_\_\_\_\_
+
+Each `adjacentVertices(v)`: &emsp; \_\_\_\_\_\_\_\_
+
+&emsp; summed over all $v$: &emsp; \_\_\_\_\_\_\_\_
+
+&nbsp;
+
+**Total:** &emsp; \_\_\_\_\_\_\_\_\_\_\_\_
+:::
+::: {.column width="45%"}
+Adjacency matrix?
+
+&nbsp;
+
+\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+:::
+::::
+
+::: notes
+Each vertex labelled twice (UNEXPLORED, VISITED): O(n). Each edge labelled
+twice: O(m). adjacentVertices(v) is O(deg(v)); the sum of the degrees is
+2m (handshaking). Total O(n + m). The explorer's "edge checks" count is
+exactly 2m.
+
+Matrix: adjacentVertices(v) is O(n) for every v, so O(n^2).
+:::
+
+
+## Next {.smaller}
+
+**Wednesday:** Dijkstra's shortest-path algorithm.
+
+&nbsp;
+
+Whatever-first search, with a priority queue as the bag.
