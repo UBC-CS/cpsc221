@@ -388,7 +388,7 @@
     }
 
     let visitDepth = new Map(), maxDepth = 1, bagSeed = 1, rng = Math.random;
-    // shallow = teal, deep = purple; lighter when shallow
+    // early = teal, late = purple; lighter when early
     function distColor(d) {
       const t = maxDepth ? d / maxDepth : 0;
       const h = 170 + 140 * t, sat = 0.65, l = 0.80 - 0.22 * t;
@@ -429,7 +429,7 @@
 
       // Mark as processed (green) - this node is now current
       visited.add(nextKey);
-      visitDepth.set(nextKey, nextDist);
+      visitDepth.set(nextKey, visitDepth.size);  // colour = order removed from bag
 
       current = nextKey;
       path.push(nextKey);
@@ -487,7 +487,7 @@
           if (key === current) {
             p.fill(255, 100, 100);  // Red - current
           } else if (visited.has(key)) {
-            p.fill(...distColor(visitDepth.get(key)));  // processed: shade = search depth
+            p.fill(...distColor(visitDepth.get(key)));  // processed: shade = removal order
           } else if (seen.has(key)) {
             p.fill(255, 240, 150);  // Yellow - seen but not processed
           } else {
@@ -556,12 +556,12 @@
         p.fill(0); p.text("current", 514, 43);
         p.fill(255, 240, 150); p.ellipse(500, 65, 16, 16);
         p.fill(0); p.text("in bucket", 514, 68);
-        p.text("visited, by depth:", 492, 96);
+        p.text("visited, in order:", 492, 96);
         for (let i = 0; i <= 40; i++) {
           p.fill(...distColor(maxDepth * i / 40)); p.rect(492 + i * 2.2, 106, 2.4, 14);
         }
         p.fill(0); p.textSize(12);
-        p.text("0", 490, 134); p.textAlign(p.RIGHT); p.text(String(maxDepth), 584, 134); p.textAlign(p.LEFT);
+        p.text("first", 490, 134); p.textAlign(p.RIGHT); p.text("last", 584, 134); p.textAlign(p.LEFT);
 
         // Visit order
         p.textAlign(p.LEFT);
