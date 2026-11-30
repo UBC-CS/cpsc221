@@ -21,6 +21,49 @@ post under `posts/` — the website keeps the list, the email keeps the warmth.
 
 ---
 
+## Week 13 — Mon Nov 30 to Sun Dec 6
+
+*Draft for Sun 11/29.*
+
+---
+
+Hi everyone,
+
+Welcome to week 13, the last full week of the term! Monday is **graph
+traversal** (BFS and DFS, in one go), and Wednesday is **Dijkstra's
+shortest-path algorithm**.
+
+The news:
+
+1. **Examlet 9 is this week**, Thursday to Sunday, and it's the last one.
+   Make sure you're registered via PrairieTest. It covers **graphs**
+   (definitions and implementation) and **disjoint sets**. **PEX9** is
+   available.
+
+2. **Friday's lesson was two videos**: Nathan finishing adjacency lists, and
+   the two of us on disjoint sets. Both are in the Canvas Media Gallery, and
+   both are on Examlet 9, so watch them before you sit it.
+
+3. **Lab Graphs** is open now, due **Sunday 12/06**.
+
+4. **HW3 is due Monday 12/07, 11:59p**, the last day of class.
+
+5. **Final Practice opens Wednesday night, 12/02**, and stays open through
+   the exam period. The final is [[date]].
+
+6. **Examlet 8**: [[average / comment]]
+
+See you in class tomorrow!
+
+All the best!
+Cinda and Nathan and the CPSC221 teaching team
+
+---
+
+After it goes out, the facts go up as `posts/11_week-13/`.
+
+---
+
 ## Week 12 — Mon Nov 23 to Sun Nov 29
 
 *Draft for Mon 11/23.*
