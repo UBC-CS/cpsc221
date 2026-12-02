@@ -394,7 +394,7 @@
     "href": "slides/lecture-32_slides.html#whatever-first-search",
     "title": "CPSC 221",
     "section": "Whatever-First Search",
-    "text": "Whatever-First Search\n\n\n\nWFS(G, s):\n  mark s VISITED\n  bag.put(s)\n  while bag is not empty:\n    v = bag.take()\n    for each w adjacent to v:\n      if w is UNVISITED:\n        mark w VISITED\n        bag.put(w)\nJeff Erickson, Algorithms\n\nMonday: the queue.\n \n\n\n\nBag\nSearch\n\n\n\n\nQueue\nBreadth-first\n\n\nStack\n\n\n\nPriority queue\n\n\n\n\n\n\nRecap only. Stack: depth-first, today’s first half. Priority queue: best-first, which is Dijkstra, today’s second half."
+    "text": "Whatever-First Search\n\n\n\nWFS(G, s):\n  bag.put(s)\n  while bag is not empty:\n    v = bag.take()\n    if v is UNVISITED:\n      mark v VISITED\n      for each w adjacent to v:\n        bag.put(w)\nJeff Erickson, Algorithms\n\nMonday: the queue.\n \n\n\n\nBag\nSearch\n\n\n\n\nQueue\nBreadth-first\n\n\nStack\n\n\n\nPriority queue\n\n\n\n\n\n\nRecap only. Stack: depth-first, today’s first half. Priority queue: best-first, which is Dijkstra, today’s second half."
   },
   {
     "objectID": "slides/lecture-32_slides.html#dfs-by-example",
@@ -2830,7 +2830,7 @@
     "href": "slides/lecture-31_slides.html#whatever-first-search",
     "title": "CPSC 221",
     "section": "Whatever-First Search",
-    "text": "Whatever-First Search\n\n\n\nWFS(G, s):\n  mark s VISITED\n  bag.put(s)\n  while bag is not empty:\n    v = bag.take()\n    for each w adjacent to v:\n      if w is UNVISITED:\n        mark w VISITED\n        bag.put(w)\nJeff Erickson, Algorithms\n\nEach type of bag is just an ordering structure.\n \n\n\n\nBag\nSearch\n\n\n\n\nQueue\n\n\n\nStack\n\n\n\nPriority queue\n\n\n\n\n\n\nQueue: breadth-first. Stack: depth-first. Priority queue: best-first, which is Dijkstra and Prim, coming soon."
+    "text": "Whatever-First Search\n\n\n\nWFS(G, s):\n  bag.put(s)\n  while bag is not empty:\n    v = bag.take()\n    if v is UNVISITED:\n      mark v VISITED\n      for each w adjacent to v:\n        bag.put(w)\nJeff Erickson, Algorithms\n\nEach type of bag is just an ordering structure.\n \n\n\n\nBag\nSearch\n\n\n\n\nQueue\n\n\n\nStack\n\n\n\nPriority queue\n\n\n\n\n\n\nQueue: breadth-first. Stack: depth-first. Priority queue: best-first, which is Dijkstra and Prim, coming soon."
   },
   {
     "objectID": "slides/lecture-31_slides.html#bfs-by-example",

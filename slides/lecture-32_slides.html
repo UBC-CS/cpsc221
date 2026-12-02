@@ -248,14 +248,13 @@
 <div class="columns">
 <div class="column" style="width:55%;">
 <div class="code-copy-outer-scaffold"><div class="sourceCode" id="cb1"><pre class="sourceCode cpp code-with-copy"><code class="sourceCode cpp"><span id="cb1-1"><a aria-hidden="true" tabindex="-1"></a>WFS<span class="op">(</span>G<span class="op">,</span> s<span class="op">):</span></span>
-<span id="cb1-2"><a aria-hidden="true" tabindex="-1"></a>  mark s VISITED</span>
-<span id="cb1-3"><a aria-hidden="true" tabindex="-1"></a>  bag<span class="op">.</span>put<span class="op">(</span>s<span class="op">)</span></span>
-<span id="cb1-4"><a aria-hidden="true" tabindex="-1"></a>  <span class="cf">while</span> bag is <span class="kw">not</span> empty<span class="op">:</span></span>
-<span id="cb1-5"><a aria-hidden="true" tabindex="-1"></a>    v <span class="op">=</span> bag<span class="op">.</span>take<span class="op">()</span></span>
-<span id="cb1-6"><a aria-hidden="true" tabindex="-1"></a>    <span class="cf">for</span> each w adjacent to v<span class="op">:</span></span>
-<span id="cb1-7"><a aria-hidden="true" tabindex="-1"></a>      <span class="cf">if</span> w is UNVISITED<span class="op">:</span></span>
-<span id="cb1-8"><a aria-hidden="true" tabindex="-1"></a>        mark w VISITED</span>
-<span id="cb1-9"><a aria-hidden="true" tabindex="-1"></a>        bag<span class="op">.</span>put<span class="op">(</span>w<span class="op">)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
+<span id="cb1-2"><a aria-hidden="true" tabindex="-1"></a>  bag<span class="op">.</span>put<span class="op">(</span>s<span class="op">)</span></span>
+<span id="cb1-3"><a aria-hidden="true" tabindex="-1"></a>  <span class="cf">while</span> bag is <span class="kw">not</span> empty<span class="op">:</span></span>
+<span id="cb1-4"><a aria-hidden="true" tabindex="-1"></a>    v <span class="op">=</span> bag<span class="op">.</span>take<span class="op">()</span></span>
+<span id="cb1-5"><a aria-hidden="true" tabindex="-1"></a>    <span class="cf">if</span> v is UNVISITED<span class="op">:</span></span>
+<span id="cb1-6"><a aria-hidden="true" tabindex="-1"></a>      mark v VISITED</span>
+<span id="cb1-7"><a aria-hidden="true" tabindex="-1"></a>      <span class="cf">for</span> each w adjacent to v<span class="op">:</span></span>
+<span id="cb1-8"><a aria-hidden="true" tabindex="-1"></a>        bag<span class="op">.</span>put<span class="op">(</span>w<span class="op">)</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <p><span style="font-size:0.75em">Jeff Erickson, <em>Algorithms</em></span></p>
 </div><div class="column" style="width:45%;">
 <p>Monday: the queue.</p>
