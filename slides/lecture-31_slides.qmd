@@ -149,13 +149,12 @@ where we've been.
 ::: {.column width="55%"}
 ```cpp
 WFS(G, s):
-  mark s VISITED
   bag.put(s)
   while bag is not empty:
     v = bag.take()
-    for each w adjacent to v:
-      if w is UNVISITED:
-        mark w VISITED
+    if v is UNVISITED:
+      mark v VISITED
+      for each w adjacent to v:
         bag.put(w)
 ```
 
