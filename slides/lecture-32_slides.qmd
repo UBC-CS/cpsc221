@@ -1,0 +1,549 @@
+---
+title: "{{< var course.code >}}"
+subtitle: "Depth-First Search; Dijkstra's Shortest Paths"
+
+# Wednesday 12/02, in class. Two topics in one lesson, because BFS took
+# all of Monday:
+#  1. DFS: copied from lecture-31 (DFS by example, explorer, pseudocode,
+#     observations, counting edges, running time). Same A-H graph.
+#  2. SSSP: DSCI221's 14_wed_sssp (map hook, the s-graph, initialize /
+#     repeat n times / relax, three observations, A-F "your turn", the
+#     runtime table), with the 2024W1 lec120424-SSSP correctness proof
+#     (the "cloud" figure, cropped from the PDF).
+#
+# The algorithm, the s-graph, and the d/p table share one slide, in the
+# same layout as the BFS and DFS examples, so DSCI221's separate skeleton
+# slide is folded in.
+#
+# DSCI221's runtime slide was titled "Prim's" and used Prim's update
+# (wt < d[w]); here it is Dijkstra's (d[v] + cost < d[w]). 2026W1 does
+# Dijkstra before MST, so nothing here leans on Prim.
+---
+## Today {.smaller}
+
+**Announcements**
+
+- **Examlet 9** is Thursday to Sunday: graphs and disjoint sets
+- **Final Practice** opens tonight
+- **Lab Graphs** is due Sunday 12/06
+- **HW3** is due Monday 12/07
+
+\
+
+**Today:**
+
+- Depth-first search
+- Single-source shortest paths: Dijkstra's algorithm
+
+
+## Whatever-First Search {.smaller .algo}
+
+```{=html}
+<style>
+.reveal .algo div.sourceCode, .reveal .algo pre, .reveal .algo pre code, .reveal .algo pre code span { font-size: 21px !important; }
+.reveal .algo pre code { max-height: none !important; }
+.reveal .algo pre { width: 100%; }
+.reveal .algo2 div.sourceCode, .reveal .algo2 pre, .reveal .algo2 pre code, .reveal .algo2 pre code span { font-size: 18px !important; }
+.reveal .algo2 pre code { max-height: none !important; }
+.reveal .gadj { border-collapse: collapse; margin: 0 auto; font-size: 0.95em; }
+.reveal .gadj th, .reveal .gadj td { border-bottom: 1px solid #999 !important; padding: 0.1em 0.6em !important; }
+.reveal .gadj td:nth-child(1), .reveal .gadj td:nth-child(2) { width: 2.2em; border-right: 1px solid #999 !important; }
+.reveal .gadj td:nth-child(3) { font-weight: bold; border-right: 2px solid #333 !important; }
+.reveal .gadj td:nth-child(4) { font-family: monospace; white-space: pre; }
+</style>
+```
+
+:::: {.columns}
+::: {.column width="55%"}
+```cpp
+WFS(G, s):
+  mark s VISITED
+  bag.put(s)
+  while bag is not empty:
+    v = bag.take()
+    for each w adjacent to v:
+      if w is UNVISITED:
+        mark w VISITED
+        bag.put(w)
+```
+
+[Jeff Erickson, *Algorithms*]{style="font-size:0.75em"}
+:::
+::: {.column width="45%"}
+Monday: the queue.
+
+&nbsp;
+
+| Bag | Search |
+|---|---|
+| Queue | Breadth-first |
+| Stack | |
+| Priority queue | |
+:::
+::::
+
+::: notes
+Recap only. Stack: depth-first, today's first half. Priority queue:
+best-first, which is Dijkstra, today's second half.
+:::
+
+
+## DFS, by Example {.smaller .algo2}
+
+:::: {.columns}
+::: {.column width="37%"}
+```{=html}
+<svg viewBox="60 40 590 490" width="78%">
+<g stroke="#333" stroke-width="3">
+<line x1="226" y1="80" x2="100" y2="214"/><line x1="226" y1="80" x2="346" y2="214"/>
+<line x1="226" y1="80" x2="592" y2="214"/><line x1="100" y1="214" x2="346" y2="214"/>
+<line x1="100" y1="214" x2="222" y2="352"/><line x1="346" y1="214" x2="592" y2="214"/>
+<line x1="346" y1="214" x2="222" y2="352"/><line x1="346" y1="214" x2="468" y2="352"/>
+<line x1="592" y1="214" x2="468" y2="352"/><line x1="592" y1="214" x2="600" y2="488"/>
+<line x1="222" y1="352" x2="340" y2="488"/><line x1="468" y1="352" x2="340" y2="488"/>
+<line x1="340" y1="488" x2="600" y2="488"/>
+</g>
+<g fill="#cfe8ef" stroke="#333" stroke-width="3">
+<circle cx="226" cy="80" r="30"/><circle cx="100" cy="214" r="30"/><circle cx="346" cy="214" r="30"/>
+<circle cx="592" cy="214" r="30"/><circle cx="222" cy="352" r="30"/><circle cx="468" cy="352" r="30"/>
+<circle cx="340" cy="488" r="30"/><circle cx="600" cy="488" r="30"/>
+</g>
+<g font-family="sans-serif" font-size="30" fill="#333" text-anchor="middle">
+<text x="226" y="90">A</text><text x="100" y="224">B</text><text x="346" y="224">C</text>
+<text x="592" y="224">D</text><text x="222" y="362">E</text><text x="468" y="362">F</text>
+<text x="340" y="498">G</text><text x="600" y="498">H</text>
+</g>
+</svg>
+```
+
+Visit order: &emsp; \_\_\_\_\_\_\_\_\_\_\_\_
+:::
+::: {.column width="28%"}
+```{=html}
+<table class="gadj gdfs">
+<tr><th>p</th><th></th><th></th></tr>
+<tr><td></td><td>A</td><td>C B D</td></tr>
+<tr><td></td><td>B</td><td>A C E</td></tr>
+<tr><td></td><td>C</td><td>B A D E F</td></tr>
+<tr><td></td><td>D</td><td>A C F H</td></tr>
+<tr><td></td><td>E</td><td>B C G</td></tr>
+<tr><td></td><td>F</td><td>C D G</td></tr>
+<tr><td></td><td>G</td><td>E F H</td></tr>
+<tr><td></td><td>H</td><td>D G</td></tr>
+</table>
+<style>
+.reveal .gdfs td:nth-child(2) { font-weight: bold; border-right: 2px solid #333 !important; width: auto; }
+.reveal .gdfs td:nth-child(3) { font-family: monospace; white-space: pre; font-weight: normal; border-right: none !important; }
+</style>
+```
+:::
+::: {.column width="35%"}
+```cpp
+DFS(G, v):
+  mark v VISITED
+  for each w adjacent to v:
+    if w is UNVISITED:
+
+      DFS(G, w)
+```
+:::
+::::
+
+::: notes
+Same graph, same lists, start at A. DFS order from A: A C B E G F D H.
+p = the vertex whose call discovered it (write p[w] = v on the blank
+line 5). p: B<-C, C<-A, D<-F, E<-B, F<-G, G<-E, H<-D.
+No d column: depth in the DFS tree is not distance (H is at depth 7
+but 2 edges from A). Worth saying out loud if anyone asks.
+Back edges: AB, CE, CF, CD, AD, GH.
+:::
+
+
+## DFS {.smaller .algo}
+
+:::: {.columns}
+::: {.column width="42%"}
+```cpp
+DFS(G):
+  for all u in G.vertices()
+    setLabel(u, UNEXPLORED)
+  for all e in G.edges()
+    setLabel(e, UNEXPLORED)
+  for all v in G.vertices()
+    if getLabel(v) == UNEXPLORED
+      DFS(G, v)
+```
+:::
+::: {.column width="58%"}
+```cpp
+DFS(G, v):
+  setLabel(v, VISITED)
+  for all w in G.adjacentVertices(v)
+    if getLabel(w) == UNEXPLORED
+      setLabel((v,w), DISCOVERY)
+      DFS(G, w)
+    else if getLabel((v,w)) == UNEXPLORED
+      setLabel((v,w), BACK)
+```
+
+&nbsp;
+
+Where's the stack?\
+\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+:::
+::::
+
+Labels every vertex, and labels every edge **discovery** or **back**.
+
+::: notes
+The stack is the call stack. A back edge goes from v to one of v's
+ancestors in the DFS tree.
+:::
+
+
+## DFS: Observations {.smaller}
+
+The discovery edges form a \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_.
+
+If $(u, w)$ is a back edge, then $w$ is \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_ of $u$.
+
+To find a path from $A$ to $v$: \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_.
+
+Is it a shortest path? \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+
+&nbsp;
+
+Number of connected components: \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+
+$G$ has a cycle exactly when \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+
+&nbsp;
+
+For directed graphs, a timer before and after the for loop (pre and post)\
+gives more: topological sort, strongly connected components, and cycle detection.
+
+::: notes
+A spanning tree (of the component). A back edge goes to an ancestor in the
+DFS tree. Follow p back from v to A, but it need not be shortest: in our
+example H is 7 tree edges from A, but A-D-H is 2.
+
+Components: the number of times the outer loop in DFS(G) calls DFS(G, v).
+
+Cycle: exactly when some edge is labelled back. The back edge plus the
+tree path from w down to u is a cycle. No back edges: a forest.
+
+Directed: Nathan's pre/post. Third use: cycle detection in a directed
+graph (an edge to a vertex with a pre but no post yet). Topological
+sort: decreasing post. SCCs: Kosaraju, two passes ordered by post.
+:::
+
+
+## Your Turn: Counting Edges {.activity .smaller}
+
+:::: {.columns}
+::: {.column width="58%"}
+$n$ vertices, $m$ edges, $c$ connected components.\
+Traverse every component (BFS or DFS).
+
+&nbsp;
+
+1. How many discovery edges are there?
+
+2. How many non-discovery edges?
+
+3. Using only $n$, $m$, and $c$: when is the graph acyclic?
+:::
+::: {.column width="42%"}
+```{=html}
+<svg viewBox="30 40 520 310" width="100%">
+<g stroke="#fff" stroke-width="3"><line x1="250.0" y1="160.0" x2="200.0" y2="246.6"/><line x1="200.0" y1="246.6" x2="100.0" y2="246.6"/><line x1="100.0" y1="246.6" x2="50.0" y2="160.0"/><line x1="50.0" y1="160.0" x2="100.0" y2="73.4"/><line x1="100.0" y1="73.4" x2="200.0" y2="73.4"/><line x1="200.0" y1="73.4" x2="250.0" y2="160.0"/><line x1="250.0" y1="160.0" x2="100.0" y2="246.6"/><line x1="50.0" y1="160.0" x2="200.0" y2="73.4"/><line x1="400" y1="70" x2="510" y2="70"/><line x1="510" y1="70" x2="510" y2="180"/><line x1="510" y1="180" x2="400" y2="180"/><line x1="400" y1="180" x2="400" y2="70"/><line x1="400" y1="320" x2="520" y2="320"/></g>
+<g fill="#cfe8ef" stroke="#333" stroke-width="3"><circle cx="250.0" cy="160.0" r="16"/><circle cx="200.0" cy="246.6" r="16"/><circle cx="100.0" cy="246.6" r="16"/><circle cx="50.0" cy="160.0" r="16"/><circle cx="100.0" cy="73.4" r="16"/><circle cx="200.0" cy="73.4" r="16"/><circle cx="400" cy="70" r="16"/><circle cx="510" cy="70" r="16"/><circle cx="510" cy="180" r="16"/><circle cx="400" cy="180" r="16"/><circle cx="400" cy="320" r="16"/><circle cx="520" cy="320" r="16"/></g>
+</svg>
+```
+
+*Try it: $n = 12$, $m = 13$, $c = 3$.*
+:::
+::::
+
+::: notes
+Each component's discovery edges form a spanning tree: $n_i - 1$ edges.
+Sum: $n - c$. Non-discovery: $m - n + c$. Acyclic exactly when
+$m = n - c$, i.e. no non-discovery edges.
+
+The picture: components of 6, 4 and 2 vertices with 8, 4 and 1 edges.
+Discovery 12 - 3 = 9 (5 + 3 + 1); non-discovery 13 - 9 = 4 (3 + 1 + 0).
+Not acyclic: 13 is not 9. The 2-vertex piece is a tree on its own.
+:::
+
+
+## Traversal: Running Time {.smaller}
+
+$n$ vertices, $m$ edges.
+
+Labelling vertices: &emsp; \_\_\_\_\_\_\_\_
+
+Labelling edges: &emsp; \_\_\_\_\_\_\_\_
+
+&nbsp;
+
+`for all w in G.adjacentVertices(v)`:
+
+```{=html}
+<table class="grt">
+<tr><th></th><th>Adjacency list</th><th>Adjacency matrix</th></tr>
+<tr><td>one vertex <i>v</i></td><td></td><td></td></tr>
+<tr><td>summed over all <i>v</i></td><td></td><td></td></tr>
+<tr><td><b>Total</b></td><td></td><td></td></tr>
+</table>
+<style>
+.reveal .grt { border-collapse: collapse; margin: 0 0 0 1.5em; font-size: 1em; }
+.reveal .grt th, .reveal .grt td { border-bottom: 1px solid #999 !important; padding: 0.3em 0.8em !important; text-align: left; }
+.reveal .grt td:nth-child(1) { border-right: 2px solid #333 !important; }
+.reveal .grt td:nth-child(2), .reveal .grt th:nth-child(2) { width: 9em; border-right: 1px solid #999 !important; }
+.reveal .grt td:nth-child(3), .reveal .grt th:nth-child(3) { width: 9em; }
+</style>
+```
+
+::: notes
+Each vertex labelled twice (UNEXPLORED, VISITED): O(n). Each edge labelled
+twice: O(m). adjacentVertices(v) is O(deg(v)); the sum of the degrees is
+2m (handshaking). Total O(n + m). The explorer's "edge checks" count is
+exactly 2m.
+
+Matrix: adjacentVertices(v) is O(n) for every v, so O(n^2).
+:::
+
+
+## Single-Source Shortest Paths {background-image="images/lecture-32/mapssssp.png" background-opacity="0.6"}
+
+Given a start vertex (source) $s$, find the path of least total cost\
+from $s$ to every vertex in the graph.
+
+
+## Single-Source Shortest Paths {.smaller}
+
+- **Input:** a directed graph $G$ with non-negative edge weights, and a start vertex $s$.
+- **Output:** a subgraph $G'$ made of the shortest (least total cost) paths from $s$ to every other vertex.
+
+:::: {.columns}
+::: {.column width="55%"}
+![](images/lecture-32/maps4sssp.png){height="380"}
+:::
+::: {.column width="45%"}
+*Dijkstra's Algorithm (1959)*
+
+&nbsp;
+
+Note:
+
+-
+
+-
+:::
+::::
+
+::: notes
+1. Change (d,e) to -2: Dijkstra may not find the shortest path.
+2. Change (g,s) to -10: no shortest path exists (the cycle s c g s has
+   negative total cost, so go around it forever).
+
+Unweighted graph: BFS already does this (d = number of edges).
+:::
+
+
+## Dijkstra, by Example {.smaller .algo2}
+
+:::: {.columns}
+::: {.column width="37%"}
+![](images/lecture-32/maps4sssp.png){width="100%"}
+
+Labelled: &emsp; \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_
+:::
+::: {.column width="19%"}
+```{=html}
+<table class="gsp">
+<tr><th></th><th>d</th><th>p</th></tr>
+<tr><td>s</td><td></td><td></td></tr>
+<tr><td>b</td><td></td><td></td></tr>
+<tr><td>c</td><td></td><td></td></tr>
+<tr><td>d</td><td></td><td></td></tr>
+<tr><td>e</td><td></td><td></td></tr>
+<tr><td>f</td><td></td><td></td></tr>
+<tr><td>g</td><td></td><td></td></tr>
+</table>
+<style>
+.reveal .gsp { border-collapse: collapse; margin: 0 auto; font-size: 0.95em; }
+.reveal .gsp th, .reveal .gsp td { border-bottom: 1px solid #999 !important; padding: 0.12em 0.6em !important; }
+.reveal .gsp td:nth-child(1) { font-weight: bold; border-right: 2px solid #333 !important; }
+.reveal .gsp td:nth-child(2) { width: 2.6em; border-right: 1px solid #999 !important; }
+.reveal .gsp td:nth-child(3) { width: 2.2em; }
+</style>
+```
+:::
+::: {.column width="44%"}
+```cpp
+Dijkstra(G, s):
+  for all v: d[v] = INF, p[v] = null
+  d[s] = 0
+  PQ = all vertices, keyed by d
+  repeat n times:
+    v = PQ.removeMin()
+    label v
+    for each unlabelled w adjacent to v:
+      if ________________ < d[w]:
+        d[w] = ________________
+        p[w] = v
+  return p
+```
+:::
+::::
+
+::: notes
+Blanks: d[v] + cost(v,w), both times. Updating d[w] is a decreaseKey on
+the PQ.
+
+Whatever-first search with a priority queue keyed by d: "take" is
+removeMin.
+
+Trace from s (ties alphabetical):
+- s 0: c = 3 (s), f = 7 (s)
+- c 3: g = 8 (c)
+- f 7: d = 10 (f), e = 10 (f)
+- g 8: b = 15 (g); s is labelled
+- d 10: e stays 10 (12 is not better)
+- e 10: b = 12 (e)
+- b 12: f is labelled
+
+Labelled order: s c f g d e b.
+Final d: s 0, b 12, c 3, d 10, e 10, f 7, g 8.
+Final p: b e, c s, d f, e f, f s, g c.
+:::
+
+
+## Three Observations
+
+- Once a vertex is labelled, its distance is final.
+
+- `d[]` values only decrease, never increase.
+
+- The predecessors `p[]` form a shortest-path tree.
+
+
+## Dijkstra's Correctness {.smaller}
+
+:::: {.columns}
+::: {.column width="66%"}
+1. Assume Dijkstra's is correct for the first $k$ vertices it labels: the cloud.
+2. Suppose it fails on the $(k+1)$st vertex, $u$.
+3. Then some other path from $s$ to $u$ is shorter. Call it \_\_\_\_\_\_.
+4. Call the first vertex where it leaves the cloud $y$.
+5. $s$ to $y$ is at least as long as $Q$, since $u$ came out of the PQ first.
+6. So $P$ is even longer! But that's a \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_.
+7. So Dijkstra's does not fail on the $(k+1)$st vertex.
+:::
+::: {.column width="34%"}
+![](images/lecture-32/cloud.png){width="100%"}
+:::
+::::
+
+::: notes
+From 2024W1. Blanks: P; contradiction.
+
+Step 6 is where non-negative weights are needed: the rest of P, from y
+to u, has cost at least 0. With a negative edge from y toward u, P could
+still be shorter, which is the (d,e) = -2 example.
+:::
+
+
+## Dijkstra: Running Time {.smaller .algo2}
+
+:::: {.columns}
+::: {.column width="47%"}
+```cpp
+Dijkstra(G, s):
+  for all v: d[v] = INF, p[v] = null
+  d[s] = 0
+  PQ = all vertices, keyed by d          // ⭐
+  repeat n times:
+    v = PQ.removeMin()                   // ⭐
+    label v
+    for each unlabelled w adjacent to v: // 💜
+      if d[v] + cost(v,w) < d[w]:
+        d[w] = d[v] + cost(v,w)          // ⭐
+        p[w] = v
+```
+:::
+::: {.column width="53%"}
+```{=html}
+<table class="gdr">
+<tr><th></th><th>Adj matrix</th><th>Adj list</th></tr>
+<tr><td>heap</td><td>O(n<sup>2</sup> + m log n)</td><td>O(n log n + m log n)</td></tr>
+<tr><td>unsorted array</td><td>O(n<sup>2</sup>)</td><td>O(n<sup>2</sup>)</td></tr>
+</table>
+<style>
+.reveal .gdr { border-collapse: collapse; font-size: 0.85em; margin: 0; }
+.reveal .gdr th, .reveal .gdr td { white-space: nowrap; padding: 0.25em 0.5em !important; border-bottom: 1px solid #999 !important; text-align: left; }
+.reveal .gdr td:nth-child(1) { font-weight: bold; }
+.reveal .gdr td[data-quarto-table-cell-role="th"], .reveal .gdr th { color: #222 !important; font-style: normal !important; font-weight: bold; }
+.reveal .gdr td:nth-child(2), .reveal .gdr td:nth-child(3) { color: #c0392b; font-style: italic; }
+</style>
+```
+
+&nbsp;
+
+**Which is best?** Depends on the graph's **density**:
+
+- Sparse ($m = O(n)$):
+- Dense ($m = O(n^2)$):
+:::
+::::
+
+::: notes
+Heap + adj list: n removeMins and m decreaseKeys at O(log n) each, plus
+O(m) neighbour scans: O((n + m) log n), which is O(m log n) when the graph
+is connected.
+Heap + adj matrix: same PQ cost, plus O(n) per vertex to scan a row:
+O(n^2 + m log n).
+Unsorted array: removeMin is O(n), n times: O(n^2); decreaseKey O(1).
+O(n^2) with either representation.
+
+Sparse: heap + adj list, O(n log n). Dense: unsorted array, O(n^2)
+(the heap would be O(n^2 log n)).
+
+Ask: which should we never consider? Heap + adj matrix: it is
+O(n^2 + m log n), never better than unsorted array + matrix at O(n^2).
+Entries as in 2024W1 (n log n + m log n for heap + list).
+:::
+
+
+## Next {.smaller}
+
+**Friday:** minimum spanning trees.
+
+**Monday:** Kruskal's algorithm.
+
+&nbsp;
+
+**Examlet 9** Thursday to Sunday.
+
+
+## Practice: Dijkstra {.activity}
+
+After class: run Dijkstra's algorithm from A.
+
+![](images/lecture-32/maps5sssp.png){height="420"}
+
+::: notes
+Undirected: each edge goes both ways. Ties alphabetical.
+
+- A 0: B 2, C 8, E 7
+- B 2: C 7 (B), D 9 (B)
+- C 7: D stays 9 (16), E stays 7 (15)
+- E 7: F 10 (E)
+- D 9: F stays 10 (13)
+- F 10
+
+Labelled order: A B C E D F.
+d: A 0, B 2, C 7, D 9, E 7, F 10.
+p: B A, C B, D B, E A, F E.
+:::
