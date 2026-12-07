@@ -1,0 +1,694 @@
+---
+title: "{{< var course.code >}}"
+subtitle: "Kruskal's Algorithm"
+
+# Monday 12/07, in class, the last lecture. Kruskal's algorithm, after
+# Friday's video (L33: MST definition, partition property, Prim's).
+# Built from 2024W1's lec120324-MST (the 8-vertex a-h graph, sorted edge
+# list, the three steps, the pseudocode, the heap / sorted-array table)
+# and DSCI221's 14_tue_kru and 13_wed_mst (the cycle property slide).
+# Runtime is kept short: PQ and disjoint sets were both analysed earlier.
+# Your Turn reruns Friday's Prim example graph with Kruskal's, so students
+# see a second MST of the same weight. Aim: leave time at the end.
+---
+## Today {.smaller}
+
+```{=html}
+<style>
+.reveal .algo2 div.sourceCode, .reveal .algo2 pre, .reveal .algo2 pre code, .reveal .algo2 pre code span { font-size: 18px !important; }
+.reveal .algo2 pre code { max-height: none !important; }
+.reveal .kel { border-collapse: collapse; font-size: 0.8em; margin: 0 auto; }
+.reveal .kel td { border-bottom: 1px solid #bbb !important; padding: 0.05em 0.45em !important; font-family: monospace; }
+.reveal .kel td:nth-child(2), .reveal .kel td:nth-child(5) { text-align: right; color: #555; }
+.reveal .kel td:nth-child(3) { width: 1.6em; border-right: 2px solid #999 !important; }
+.reveal .kel td:nth-child(6) { width: 1.6em; }
+.reveal .krt { border-collapse: collapse; font-size: 0.9em; margin: 0; }
+.reveal .krt th, .reveal .krt td { white-space: nowrap; padding: 0.3em 0.7em !important; border-bottom: 1px solid #999 !important; text-align: left; }
+.reveal .krt td[data-quarto-table-cell-role="th"], .reveal .krt th { color: #222 !important; font-weight: bold; }
+.reveal .krt td:nth-child(1) { font-weight: bold; }
+.reveal .krt td:nth-child(2), .reveal .krt td:nth-child(3) { width: 6em; }
+.reveal .kq { border-collapse: collapse; margin: 0 auto; font-size: 0.74em; }
+.reveal .kq td { border: 1.5px solid #333 !important; padding: 0.05em 0.9em !important; color: #3949ab; font-family: monospace; text-align: center; }
+.reveal .ksteps { font-size: 0.78em; color: #2a3eb1; margin-top: 0.3em; }
+.reveal .ksteps li { margin-bottom: 0.25em; }
+.reveal .kpa { border-collapse: collapse; font-size: 0.85em; margin: 0.4em auto 0 auto; }
+.reveal .kpa th, .reveal .kpa td { border: 1.5px solid #333 !important; padding: 0.3em 0.6em !important; white-space: nowrap; }
+.reveal .kpa td:nth-child(1) { text-align: right; }
+.reveal .kpa td:nth-child(2), .reveal .kpa td:nth-child(3) { width: 5.5em; }
+.reveal .kan td:nth-child(2) { width: 12em; }
+</style>
+```
+
+**Announcements**
+
+- **HW3** is due today
+- **Lab Graphs** is now due **Sunday 12/13**
+- **Final Practice** is open
+- **Final exam:** self-scheduled in ORCA, Dec 16–19
+
+\
+
+**Today:**
+
+- MST, a reminder
+- The cycle property
+- Kruskal's algorithm
+
+
+## Minimum Spanning Tree {.smaller}
+
+:::: {.columns}
+::: {.column width="50%"}
+```{=html}
+<svg viewBox="40 34 395 345" width="394" xmlns="http://www.w3.org/2000/svg" style="max-width:100%; font-family:sans-serif; display:block; margin:0 auto;">
+<line x1="237.5" y1="62.5" x2="68.8" y2="225.0" stroke="#222" stroke-width="3.3"/>
+<line x1="237.5" y1="62.5" x2="237.5" y2="225.0" stroke="#222" stroke-width="3.3"/>
+<line x1="237.5" y1="62.5" x2="406.2" y2="225.0" stroke="#222" stroke-width="3.3"/>
+<line x1="68.8" y1="225.0" x2="237.5" y2="225.0" stroke="#222" stroke-width="3.3"/>
+<line x1="68.8" y1="225.0" x2="131.2" y2="350.0" stroke="#222" stroke-width="3.3"/>
+<line x1="237.5" y1="225.0" x2="406.2" y2="225.0" stroke="#222" stroke-width="3.3"/>
+<line x1="237.5" y1="225.0" x2="131.2" y2="350.0" stroke="#222" stroke-width="3.3"/>
+<line x1="237.5" y1="225.0" x2="331.2" y2="350.0" stroke="#222" stroke-width="3.3"/>
+<line x1="406.2" y1="225.0" x2="331.2" y2="350.0" stroke="#222" stroke-width="3.3"/>
+<text x="137.5" y="132.5" font-size="20" fill="#222" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">8</text>
+<text x="251.2" y="142.5" font-size="20" fill="#222" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">2</text>
+<text x="337.5" y="132.5" font-size="20" fill="#222" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">4</text>
+<text x="152.5" y="208.8" font-size="20" fill="#222" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">7</text>
+<text x="85.0" y="300.0" font-size="20" fill="#222" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">2</text>
+<text x="321.2" y="208.8" font-size="20" fill="#222" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">1</text>
+<text x="200.0" y="300.0" font-size="20" fill="#222" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">3</text>
+<text x="268.8" y="312.5" font-size="20" fill="#222" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">9</text>
+<text x="385.0" y="306.2" font-size="20" fill="#222" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">5</text>
+<circle cx="237.5" cy="62.5" r="22" fill="#d4e6ea" stroke="#111" stroke-width="2.9"/>
+<text x="237.5" y="62.5" font-size="20" text-anchor="middle" dominant-baseline="central" fill="#111">A</text>
+<circle cx="68.8" cy="225.0" r="22" fill="#d4e6ea" stroke="#111" stroke-width="2.9"/>
+<text x="68.8" y="225.0" font-size="20" text-anchor="middle" dominant-baseline="central" fill="#111">B</text>
+<circle cx="237.5" cy="225.0" r="22" fill="#d4e6ea" stroke="#111" stroke-width="2.9"/>
+<text x="237.5" y="225.0" font-size="20" text-anchor="middle" dominant-baseline="central" fill="#111">C</text>
+<circle cx="406.2" cy="225.0" r="22" fill="#d4e6ea" stroke="#111" stroke-width="2.9"/>
+<text x="406.2" y="225.0" font-size="20" text-anchor="middle" dominant-baseline="central" fill="#111">D</text>
+<circle cx="131.2" cy="350.0" r="22" fill="#d4e6ea" stroke="#111" stroke-width="2.9"/>
+<text x="131.2" y="350.0" font-size="20" text-anchor="middle" dominant-baseline="central" fill="#111">E</text>
+<circle cx="331.2" cy="350.0" r="22" fill="#d4e6ea" stroke="#111" stroke-width="2.9"/>
+<text x="331.2" y="350.0" font-size="20" text-anchor="middle" dominant-baseline="central" fill="#111">F</text>
+</svg>
+```
+:::
+::: {.column width="50%"}
+**Input:** a connected, undirected graph $G$\
+with edge weights.
+
+**Output:** a subgraph $G'$ of $G$ such that
+
+- $G'$ **spans** $G$ (it has every vertex)
+- $G'$ is **connected and acyclic** (a tree)
+- $G'$ has **minimum total weight**\
+among all spanning trees
+:::
+::::
+
+::: notes
+Reminder from Friday's video. n - 1 edges. The MST here: C-D 1, A-C 2,
+B-E 2, C-E 3, D-F 5, total 13 (the red tree on the next slide).
+:::
+
+
+## Cycle Property {.smaller}
+
+:::: {.columns}
+::: {.column width="50%"}
+```{=html}
+<svg viewBox="37 31 362 316" width="362" xmlns="http://www.w3.org/2000/svg" style="max-width:100%; font-family:sans-serif; display:block; margin:0 auto;">
+<line x1="218.5" y1="57.5" x2="63.2" y2="207.0" stroke="#bbb" stroke-width="2.6"/>
+<line x1="218.5" y1="57.5" x2="218.5" y2="207.0" stroke="#c0392b" stroke-width="8.4"/>
+<line x1="218.5" y1="57.5" x2="373.7" y2="207.0" stroke="#bbb" stroke-width="2.6"/>
+<line x1="63.2" y1="207.0" x2="218.5" y2="207.0" stroke="#bbb" stroke-width="2.6"/>
+<line x1="63.2" y1="207.0" x2="120.7" y2="322.0" stroke="#c0392b" stroke-width="8.4"/>
+<line x1="218.5" y1="207.0" x2="373.7" y2="207.0" stroke="#c0392b" stroke-width="8.4"/>
+<line x1="218.5" y1="207.0" x2="120.7" y2="322.0" stroke="#c0392b" stroke-width="8.4"/>
+<line x1="218.5" y1="207.0" x2="304.8" y2="322.0" stroke="#bbb" stroke-width="2.6"/>
+<line x1="373.7" y1="207.0" x2="304.8" y2="322.0" stroke="#c0392b" stroke-width="8.4"/>
+<text x="126.5" y="121.9" font-size="18" fill="#999" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">8</text>
+<text x="231.1" y="131.1" font-size="18" fill="#c0392b" font-weight="bold" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">2</text>
+<text x="310.5" y="121.9" font-size="18" fill="#999" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">4</text>
+<text x="140.3" y="192.0" font-size="18" fill="#999" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">7</text>
+<text x="78.2" y="276.0" font-size="18" fill="#c0392b" font-weight="bold" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">2</text>
+<text x="295.5" y="192.0" font-size="18" fill="#c0392b" font-weight="bold" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">1</text>
+<text x="184.0" y="276.0" font-size="18" fill="#c0392b" font-weight="bold" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">3</text>
+<text x="247.2" y="287.5" font-size="18" fill="#999" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">9</text>
+<text x="354.2" y="281.8" font-size="18" fill="#c0392b" font-weight="bold" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">5</text>
+<circle cx="218.5" cy="57.5" r="20" fill="#d4e6ea" stroke="#111" stroke-width="2.6"/>
+<text x="218.5" y="57.5" font-size="18" text-anchor="middle" dominant-baseline="central" fill="#111">A</text>
+<circle cx="63.2" cy="207.0" r="20" fill="#d4e6ea" stroke="#111" stroke-width="2.6"/>
+<text x="63.2" y="207.0" font-size="18" text-anchor="middle" dominant-baseline="central" fill="#111">B</text>
+<circle cx="218.5" cy="207.0" r="20" fill="#d4e6ea" stroke="#111" stroke-width="2.6"/>
+<text x="218.5" y="207.0" font-size="18" text-anchor="middle" dominant-baseline="central" fill="#111">C</text>
+<circle cx="373.7" cy="207.0" r="20" fill="#d4e6ea" stroke="#111" stroke-width="2.6"/>
+<text x="373.7" y="207.0" font-size="18" text-anchor="middle" dominant-baseline="central" fill="#111">D</text>
+<circle cx="120.7" cy="322.0" r="20" fill="#d4e6ea" stroke="#111" stroke-width="2.6"/>
+<text x="120.7" y="322.0" font-size="18" text-anchor="middle" dominant-baseline="central" fill="#111">E</text>
+<circle cx="304.8" cy="322.0" r="20" fill="#d4e6ea" stroke="#111" stroke-width="2.6"/>
+<text x="304.8" y="322.0" font-size="18" text-anchor="middle" dominant-baseline="central" fill="#111">F</text>
+</svg>
+```
+
+[red: the MST from Friday]{style="font-size:0.75em; color:#c0392b"}
+:::
+::: {.column width="50%"}
+Find a cycle in the graph.
+
+Which of its edges is **not** in the MST?
+
+&nbsp;
+
+**Theorem:** on any cycle, the \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\
+edge is not in the MST.
+
+&nbsp;
+
+*Assume all edge weights are different.*
+:::
+::::
+
+::: notes
+Blank: maximum-weight (heaviest).
+
+Cycles: A-C-D (2, 1, 4): A-D out. A-B-C (8, 7, 2): A-B out. C-D-F
+(1, 5, 9): C-F out. B-C-E (7, 3, 2): B-C out.
+
+Why: suppose the heaviest edge e on a cycle is in the MST T. Remove it:
+T splits in two. The rest of the cycle is a path between e's endpoints,
+so some other cycle edge f crosses between the two pieces. f is lighter
+than e, so T - e + f is a lighter spanning tree. Contradiction.
+
+Distinct weights: with ties, "is not in some MST".
+:::
+
+
+## Kruskal's Algorithm {.smaller}
+
+:::: {.columns}
+::: {.column width="78%"}
+```{=html}
+<svg viewBox="62 96 532 366" width="560" xmlns="http://www.w3.org/2000/svg" style="max-width:100%; font-family:sans-serif; display:block; margin:0 auto;">
+<path d="M 98.6 389.8 C 627.2 436.8 627.2 61.6 464.8 117.6" stroke="#222" stroke-width="2.5" fill="none"/>
+<line x1="84.0" y1="246.4" x2="229.6" y2="134.4" stroke="#222" stroke-width="2.5"/>
+<line x1="84.0" y1="246.4" x2="257.6" y2="271.0" stroke="#222" stroke-width="2.5"/>
+<line x1="84.0" y1="246.4" x2="98.6" y2="389.8" stroke="#222" stroke-width="2.5"/>
+<line x1="229.6" y1="134.4" x2="464.8" y2="117.6" stroke="#222" stroke-width="2.5"/>
+<line x1="229.6" y1="134.4" x2="257.6" y2="271.0" stroke="#222" stroke-width="2.5"/>
+<line x1="464.8" y1="117.6" x2="257.6" y2="271.0" stroke="#222" stroke-width="2.5"/>
+<line x1="464.8" y1="117.6" x2="349.4" y2="271.0" stroke="#222" stroke-width="2.5"/>
+<line x1="464.8" y1="117.6" x2="464.8" y2="356.2" stroke="#222" stroke-width="2.5"/>
+<line x1="257.6" y1="271.0" x2="349.4" y2="271.0" stroke="#222" stroke-width="2.5"/>
+<line x1="257.6" y1="271.0" x2="98.6" y2="389.8" stroke="#222" stroke-width="2.5"/>
+<line x1="349.4" y1="271.0" x2="98.6" y2="389.8" stroke="#222" stroke-width="2.5"/>
+<line x1="349.4" y1="271.0" x2="285.6" y2="439.0" stroke="#222" stroke-width="2.5"/>
+<line x1="349.4" y1="271.0" x2="464.8" y2="356.2" stroke="#222" stroke-width="2.5"/>
+<line x1="98.6" y1="389.8" x2="285.6" y2="439.0" stroke="#222" stroke-width="2.5"/>
+<line x1="285.6" y1="439.0" x2="464.8" y2="356.2" stroke="#222" stroke-width="2.5"/>
+<text x="143.4" y="181.4" font-size="17" fill="#222" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">5</text>
+<text x="168.0" y="268.8" font-size="17" fill="#222" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">2</text>
+<text x="69.4" y="319.2" font-size="17" fill="#222" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">16</text>
+<text x="345.0" y="112.0" font-size="17" fill="#222" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">15</text>
+<text x="255.4" y="201.6" font-size="17" fill="#222" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">5</text>
+<text x="341.6" y="181.4" font-size="17" fill="#222" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">16</text>
+<text x="430.1" y="203.8" font-size="17" fill="#222" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">10</text>
+<text x="479.4" y="235.2" font-size="17" fill="#222" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">11</text>
+<text x="303.5" y="257.6" font-size="17" fill="#222" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">13</text>
+<text x="159.0" y="309.1" font-size="17" fill="#222" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">17</text>
+<text x="248.6" y="342.7" font-size="17" fill="#222" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">12</text>
+<text x="330.4" y="360.6" font-size="17" fill="#222" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">8</text>
+<text x="412.2" y="304.6" font-size="17" fill="#222" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">2</text>
+<text x="184.8" y="430.1" font-size="17" fill="#222" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">4</text>
+<text x="380.8" y="412.2" font-size="17" fill="#222" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">9</text>
+<text x="562.2" y="248.6" font-size="17" fill="#222" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">12</text>
+<circle cx="84.0" cy="246.4" r="17" fill="#d4e6ea" stroke="#111" stroke-width="2.2"/>
+<text x="84.0" y="246.4" font-size="17" text-anchor="middle" dominant-baseline="central" fill="#111">a</text>
+<circle cx="229.6" cy="134.4" r="17" fill="#d4e6ea" stroke="#111" stroke-width="2.2"/>
+<text x="229.6" y="134.4" font-size="17" text-anchor="middle" dominant-baseline="central" fill="#111">b</text>
+<circle cx="464.8" cy="117.6" r="17" fill="#d4e6ea" stroke="#111" stroke-width="2.2"/>
+<text x="464.8" y="117.6" font-size="17" text-anchor="middle" dominant-baseline="central" fill="#111">c</text>
+<circle cx="257.6" cy="271.0" r="17" fill="#d4e6ea" stroke="#111" stroke-width="2.2"/>
+<text x="257.6" y="271.0" font-size="17" text-anchor="middle" dominant-baseline="central" fill="#111">d</text>
+<circle cx="349.4" cy="271.0" r="17" fill="#d4e6ea" stroke="#111" stroke-width="2.2"/>
+<text x="349.4" y="271.0" font-size="17" text-anchor="middle" dominant-baseline="central" fill="#111">e</text>
+<circle cx="98.6" cy="389.8" r="17" fill="#d4e6ea" stroke="#111" stroke-width="2.2"/>
+<text x="98.6" y="389.8" font-size="17" text-anchor="middle" dominant-baseline="central" fill="#111">f</text>
+<circle cx="285.6" cy="439.0" r="17" fill="#d4e6ea" stroke="#111" stroke-width="2.2"/>
+<text x="285.6" y="439.0" font-size="17" text-anchor="middle" dominant-baseline="central" fill="#111">g</text>
+<circle cx="464.8" cy="356.2" r="17" fill="#d4e6ea" stroke="#111" stroke-width="2.2"/>
+<text x="464.8" y="356.2" font-size="17" text-anchor="middle" dominant-baseline="central" fill="#111">h</text>
+</svg>
+```
+:::
+::: {.column width="22%"}
+```{=html}
+<table class="kq">
+<tr><td>(a,d)</td></tr>
+<tr><td>(e,h)</td></tr>
+<tr><td>(f,g)</td></tr>
+<tr><td>(a,b)</td></tr>
+<tr><td>(b,d)</td></tr>
+<tr><td>(g,e)</td></tr>
+<tr><td>(g,h)</td></tr>
+<tr><td>(e,c)</td></tr>
+<tr><td>(c,h)</td></tr>
+<tr><td>(e,f)</td></tr>
+<tr><td>(f,c)</td></tr>
+<tr><td>(d,e)</td></tr>
+<tr><td>(b,c)</td></tr>
+<tr><td>(c,d)</td></tr>
+<tr><td>(a,f)</td></tr>
+<tr><td>(d,f)</td></tr>
+</table>
+```
+:::
+::::
+
+::: notes
+The list has no weights: ask what order the edges are in (by weight,
+lightest first).
+
+Walk through it on the graph, no structures yet: take the next edge; keep
+it unless it makes a cycle with the edges already kept.
+- keep (a,d), (e,h), (f,g), (a,b)
+- skip (b,d): cycle a-b-d
+- keep (g,e)
+- skip (g,h): cycle g-e-h
+- keep (e,c)
+- skip (c,h), (e,f), (f,c)
+- keep (d,e): 7 edges, done
+
+MST: (a,d) 2, (e,h) 2, (f,g) 4, (a,b) 5, (g,e) 8, (e,c) 10, (d,e) 13.
+Total 44. The last four edges are never looked at.
+
+Each skipped edge is the heaviest on the cycle it would close, so the cycle
+property says it is not in the MST.
+:::
+
+
+## Kruskal's Algorithm (1956) {.smaller}
+
+:::: {.columns}
+::: {.column width="78%"}
+```{=html}
+<div style="display:flex; align-items:center; gap:30px;"><div><svg viewBox="62 96 532 366" width="520" xmlns="http://www.w3.org/2000/svg" style="max-width:100%; font-family:sans-serif; display:block; margin:0 auto;">
+<path d="M 98.6 389.8 C 627.2 436.8 627.2 61.6 464.8 117.6" stroke="#222" stroke-width="2.5" fill="none"/>
+<line x1="84.0" y1="246.4" x2="229.6" y2="134.4" stroke="#222" stroke-width="2.5"/>
+<line x1="84.0" y1="246.4" x2="257.6" y2="271.0" stroke="#222" stroke-width="2.5"/>
+<line x1="84.0" y1="246.4" x2="98.6" y2="389.8" stroke="#222" stroke-width="2.5"/>
+<line x1="229.6" y1="134.4" x2="464.8" y2="117.6" stroke="#222" stroke-width="2.5"/>
+<line x1="229.6" y1="134.4" x2="257.6" y2="271.0" stroke="#222" stroke-width="2.5"/>
+<line x1="464.8" y1="117.6" x2="257.6" y2="271.0" stroke="#222" stroke-width="2.5"/>
+<line x1="464.8" y1="117.6" x2="349.4" y2="271.0" stroke="#222" stroke-width="2.5"/>
+<line x1="464.8" y1="117.6" x2="464.8" y2="356.2" stroke="#222" stroke-width="2.5"/>
+<line x1="257.6" y1="271.0" x2="349.4" y2="271.0" stroke="#222" stroke-width="2.5"/>
+<line x1="257.6" y1="271.0" x2="98.6" y2="389.8" stroke="#222" stroke-width="2.5"/>
+<line x1="349.4" y1="271.0" x2="98.6" y2="389.8" stroke="#222" stroke-width="2.5"/>
+<line x1="349.4" y1="271.0" x2="285.6" y2="439.0" stroke="#222" stroke-width="2.5"/>
+<line x1="349.4" y1="271.0" x2="464.8" y2="356.2" stroke="#222" stroke-width="2.5"/>
+<line x1="98.6" y1="389.8" x2="285.6" y2="439.0" stroke="#222" stroke-width="2.5"/>
+<line x1="285.6" y1="439.0" x2="464.8" y2="356.2" stroke="#222" stroke-width="2.5"/>
+<text x="143.4" y="181.4" font-size="17" fill="#222" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">5</text>
+<text x="168.0" y="268.8" font-size="17" fill="#222" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">2</text>
+<text x="69.4" y="319.2" font-size="17" fill="#222" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">16</text>
+<text x="345.0" y="112.0" font-size="17" fill="#222" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">15</text>
+<text x="255.4" y="201.6" font-size="17" fill="#222" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">5</text>
+<text x="341.6" y="181.4" font-size="17" fill="#222" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">16</text>
+<text x="430.1" y="203.8" font-size="17" fill="#222" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">10</text>
+<text x="479.4" y="235.2" font-size="17" fill="#222" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">11</text>
+<text x="303.5" y="257.6" font-size="17" fill="#222" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">13</text>
+<text x="159.0" y="309.1" font-size="17" fill="#222" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">17</text>
+<text x="248.6" y="342.7" font-size="17" fill="#222" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">12</text>
+<text x="330.4" y="360.6" font-size="17" fill="#222" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">8</text>
+<text x="412.2" y="304.6" font-size="17" fill="#222" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">2</text>
+<text x="184.8" y="430.1" font-size="17" fill="#222" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">4</text>
+<text x="380.8" y="412.2" font-size="17" fill="#222" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">9</text>
+<text x="562.2" y="248.6" font-size="17" fill="#222" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">12</text>
+<circle cx="84.0" cy="246.4" r="17" fill="#d4e6ea" stroke="#111" stroke-width="2.2"/>
+<text x="84.0" y="246.4" font-size="17" text-anchor="middle" dominant-baseline="central" fill="#111">a</text>
+<circle cx="229.6" cy="134.4" r="17" fill="#d4e6ea" stroke="#111" stroke-width="2.2"/>
+<text x="229.6" y="134.4" font-size="17" text-anchor="middle" dominant-baseline="central" fill="#111">b</text>
+<circle cx="464.8" cy="117.6" r="17" fill="#d4e6ea" stroke="#111" stroke-width="2.2"/>
+<text x="464.8" y="117.6" font-size="17" text-anchor="middle" dominant-baseline="central" fill="#111">c</text>
+<circle cx="257.6" cy="271.0" r="17" fill="#d4e6ea" stroke="#111" stroke-width="2.2"/>
+<text x="257.6" y="271.0" font-size="17" text-anchor="middle" dominant-baseline="central" fill="#111">d</text>
+<circle cx="349.4" cy="271.0" r="17" fill="#d4e6ea" stroke="#111" stroke-width="2.2"/>
+<text x="349.4" y="271.0" font-size="17" text-anchor="middle" dominant-baseline="central" fill="#111">e</text>
+<circle cx="98.6" cy="389.8" r="17" fill="#d4e6ea" stroke="#111" stroke-width="2.2"/>
+<text x="98.6" y="389.8" font-size="17" text-anchor="middle" dominant-baseline="central" fill="#111">f</text>
+<circle cx="285.6" cy="439.0" r="17" fill="#d4e6ea" stroke="#111" stroke-width="2.2"/>
+<text x="285.6" y="439.0" font-size="17" text-anchor="middle" dominant-baseline="central" fill="#111">g</text>
+<circle cx="464.8" cy="356.2" r="17" fill="#d4e6ea" stroke="#111" stroke-width="2.2"/>
+<text x="464.8" y="356.2" font-size="17" text-anchor="middle" dominant-baseline="central" fill="#111">h</text>
+</svg></div><div><svg viewBox="0 0 230 150" width="230" xmlns="http://www.w3.org/2000/svg" style="max-width:100%; font-family:sans-serif; display:block; margin:0 auto;">
+<defs><marker id="ua" markerWidth="8" markerHeight="8" refX="4" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#222"/></marker></defs>
+<line x1="30" y1="32" x2="30" y2="10" stroke="#222" stroke-width="1.5" marker-end="url(#ua)"/>
+<circle cx="30" cy="50" r="17" fill="#f5b5cf" stroke="#111" stroke-width="2"/><text x="30" y="50" font-size="17" text-anchor="middle" dominant-baseline="central">a</text>
+<line x1="86" y1="32" x2="86" y2="10" stroke="#222" stroke-width="1.5" marker-end="url(#ua)"/>
+<circle cx="86" cy="50" r="17" fill="#f5b5cf" stroke="#111" stroke-width="2"/><text x="86" y="50" font-size="17" text-anchor="middle" dominant-baseline="central">b</text>
+<line x1="142" y1="32" x2="142" y2="10" stroke="#222" stroke-width="1.5" marker-end="url(#ua)"/>
+<circle cx="142" cy="50" r="17" fill="#f5b5cf" stroke="#111" stroke-width="2"/><text x="142" y="50" font-size="17" text-anchor="middle" dominant-baseline="central">c</text>
+<line x1="198" y1="32" x2="198" y2="10" stroke="#222" stroke-width="1.5" marker-end="url(#ua)"/>
+<circle cx="198" cy="50" r="17" fill="#f5b5cf" stroke="#111" stroke-width="2"/><text x="198" y="50" font-size="17" text-anchor="middle" dominant-baseline="central">d</text>
+<line x1="30" y1="104" x2="30" y2="82" stroke="#222" stroke-width="1.5" marker-end="url(#ua)"/>
+<circle cx="30" cy="122" r="17" fill="#f5b5cf" stroke="#111" stroke-width="2"/><text x="30" y="122" font-size="17" text-anchor="middle" dominant-baseline="central">e</text>
+<line x1="86" y1="104" x2="86" y2="82" stroke="#222" stroke-width="1.5" marker-end="url(#ua)"/>
+<circle cx="86" cy="122" r="17" fill="#f5b5cf" stroke="#111" stroke-width="2"/><text x="86" y="122" font-size="17" text-anchor="middle" dominant-baseline="central">f</text>
+<line x1="142" y1="104" x2="142" y2="82" stroke="#222" stroke-width="1.5" marker-end="url(#ua)"/>
+<circle cx="142" cy="122" r="17" fill="#f5b5cf" stroke="#111" stroke-width="2"/><text x="142" y="122" font-size="17" text-anchor="middle" dominant-baseline="central">g</text>
+<line x1="198" y1="104" x2="198" y2="82" stroke="#222" stroke-width="1.5" marker-end="url(#ua)"/>
+<circle cx="198" cy="122" r="17" fill="#f5b5cf" stroke="#111" stroke-width="2"/><text x="198" y="122" font-size="17" text-anchor="middle" dominant-baseline="central">h</text>
+</svg></div></div>
+```
+
+::: {.ksteps}
+1. Initialize graph $T$, our output: all $n$ vertices and no edges.
+2. Initialize a disjoint sets structure where each vertex is its own set.
+3. removeMin from the PQ. If that edge connects vertices in different sets,\
+add the edge to $T$ and union the two sets; otherwise do nothing.\
+Repeat until \_\_\_\_\_\_ edges are added to $T$.
+:::
+:::
+::: {.column width="22%"}
+```{=html}
+<table class="kq">
+<tr><td>(a,d)</td></tr>
+<tr><td>(e,h)</td></tr>
+<tr><td>(f,g)</td></tr>
+<tr><td>(a,b)</td></tr>
+<tr><td>(b,d)</td></tr>
+<tr><td>(g,e)</td></tr>
+<tr><td>(g,h)</td></tr>
+<tr><td>(e,c)</td></tr>
+<tr><td>(c,h)</td></tr>
+<tr><td>(e,f)</td></tr>
+<tr><td>(f,c)</td></tr>
+<tr><td>(d,e)</td></tr>
+<tr><td>(b,c)</td></tr>
+<tr><td>(c,d)</td></tr>
+<tr><td>(a,f)</td></tr>
+<tr><td>(d,f)</td></tr>
+</table>
+```
+:::
+::::
+
+::: notes
+Blank: n - 1 = 7.
+
+Union by size, ties to the first argument, union(find(u), find(v)):
+- (a,d) keep: d under a
+- (e,h) keep: h under e
+- (f,g) keep: g under f
+- (a,b) keep: b under a (a has 3)
+- (b,d) skip: find(b) = find(d) = a
+- (g,e) keep: roots f and e, both size 2, tie: e under f (f has 4)
+- (g,h) skip: both find to f
+- (e,c) keep: c under f (f has 5)
+- (c,h), (e,f), (f,c) skip
+- (d,e) keep: roots a (3) and f (5): a under f. 7 edges, done.
+:::
+
+
+## Kruskal's Algorithm -- [preanalysis]{style="font-weight:normal"} {.smaller .algo2}
+
+:::: {.columns}
+::: {.column width="48%"}
+```{=html}
+<svg viewBox="62 96 532 366" width="450" xmlns="http://www.w3.org/2000/svg" style="max-width:100%; font-family:sans-serif; display:block; margin:0 auto;">
+<path d="M 98.6 389.8 C 627.2 436.8 627.2 61.6 464.8 117.6" stroke="#222" stroke-width="2.5" fill="none"/>
+<line x1="84.0" y1="246.4" x2="229.6" y2="134.4" stroke="#222" stroke-width="2.5"/>
+<line x1="84.0" y1="246.4" x2="257.6" y2="271.0" stroke="#222" stroke-width="2.5"/>
+<line x1="84.0" y1="246.4" x2="98.6" y2="389.8" stroke="#222" stroke-width="2.5"/>
+<line x1="229.6" y1="134.4" x2="464.8" y2="117.6" stroke="#222" stroke-width="2.5"/>
+<line x1="229.6" y1="134.4" x2="257.6" y2="271.0" stroke="#222" stroke-width="2.5"/>
+<line x1="464.8" y1="117.6" x2="257.6" y2="271.0" stroke="#222" stroke-width="2.5"/>
+<line x1="464.8" y1="117.6" x2="349.4" y2="271.0" stroke="#222" stroke-width="2.5"/>
+<line x1="464.8" y1="117.6" x2="464.8" y2="356.2" stroke="#222" stroke-width="2.5"/>
+<line x1="257.6" y1="271.0" x2="349.4" y2="271.0" stroke="#222" stroke-width="2.5"/>
+<line x1="257.6" y1="271.0" x2="98.6" y2="389.8" stroke="#222" stroke-width="2.5"/>
+<line x1="349.4" y1="271.0" x2="98.6" y2="389.8" stroke="#222" stroke-width="2.5"/>
+<line x1="349.4" y1="271.0" x2="285.6" y2="439.0" stroke="#222" stroke-width="2.5"/>
+<line x1="349.4" y1="271.0" x2="464.8" y2="356.2" stroke="#222" stroke-width="2.5"/>
+<line x1="98.6" y1="389.8" x2="285.6" y2="439.0" stroke="#222" stroke-width="2.5"/>
+<line x1="285.6" y1="439.0" x2="464.8" y2="356.2" stroke="#222" stroke-width="2.5"/>
+<text x="143.4" y="181.4" font-size="17" fill="#222" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">5</text>
+<text x="168.0" y="268.8" font-size="17" fill="#222" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">2</text>
+<text x="69.4" y="319.2" font-size="17" fill="#222" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">16</text>
+<text x="345.0" y="112.0" font-size="17" fill="#222" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">15</text>
+<text x="255.4" y="201.6" font-size="17" fill="#222" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">5</text>
+<text x="341.6" y="181.4" font-size="17" fill="#222" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">16</text>
+<text x="430.1" y="203.8" font-size="17" fill="#222" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">10</text>
+<text x="479.4" y="235.2" font-size="17" fill="#222" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">11</text>
+<text x="303.5" y="257.6" font-size="17" fill="#222" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">13</text>
+<text x="159.0" y="309.1" font-size="17" fill="#222" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">17</text>
+<text x="248.6" y="342.7" font-size="17" fill="#222" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">12</text>
+<text x="330.4" y="360.6" font-size="17" fill="#222" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">8</text>
+<text x="412.2" y="304.6" font-size="17" fill="#222" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">2</text>
+<text x="184.8" y="430.1" font-size="17" fill="#222" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">4</text>
+<text x="380.8" y="412.2" font-size="17" fill="#222" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">9</text>
+<text x="562.2" y="248.6" font-size="17" fill="#222" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">12</text>
+<circle cx="84.0" cy="246.4" r="17" fill="#d4e6ea" stroke="#111" stroke-width="2.2"/>
+<text x="84.0" y="246.4" font-size="17" text-anchor="middle" dominant-baseline="central" fill="#111">a</text>
+<circle cx="229.6" cy="134.4" r="17" fill="#d4e6ea" stroke="#111" stroke-width="2.2"/>
+<text x="229.6" y="134.4" font-size="17" text-anchor="middle" dominant-baseline="central" fill="#111">b</text>
+<circle cx="464.8" cy="117.6" r="17" fill="#d4e6ea" stroke="#111" stroke-width="2.2"/>
+<text x="464.8" y="117.6" font-size="17" text-anchor="middle" dominant-baseline="central" fill="#111">c</text>
+<circle cx="257.6" cy="271.0" r="17" fill="#d4e6ea" stroke="#111" stroke-width="2.2"/>
+<text x="257.6" y="271.0" font-size="17" text-anchor="middle" dominant-baseline="central" fill="#111">d</text>
+<circle cx="349.4" cy="271.0" r="17" fill="#d4e6ea" stroke="#111" stroke-width="2.2"/>
+<text x="349.4" y="271.0" font-size="17" text-anchor="middle" dominant-baseline="central" fill="#111">e</text>
+<circle cx="98.6" cy="389.8" r="17" fill="#d4e6ea" stroke="#111" stroke-width="2.2"/>
+<text x="98.6" y="389.8" font-size="17" text-anchor="middle" dominant-baseline="central" fill="#111">f</text>
+<circle cx="285.6" cy="439.0" r="17" fill="#d4e6ea" stroke="#111" stroke-width="2.2"/>
+<text x="285.6" y="439.0" font-size="17" text-anchor="middle" dominant-baseline="central" fill="#111">g</text>
+<circle cx="464.8" cy="356.2" r="17" fill="#d4e6ea" stroke="#111" stroke-width="2.2"/>
+<text x="464.8" y="356.2" font-size="17" text-anchor="middle" dominant-baseline="central" fill="#111">h</text>
+</svg>
+```
+
+```{=html}
+<table class="kpa">
+<tr><th>Priority Queue:</th><th>Heap</th><th>Sorted Array</th></tr>
+<tr><td>To build</td><td></td><td></td></tr>
+<tr><td>Each removeMin</td><td></td><td></td></tr>
+</table>
+```
+:::
+::: {.column width="52%"}
+```cpp
+KruskalMST(G):
+  DisjointSets forest
+  for each vertex v in V:
+    forest.makeSet(v)
+  PriorityQueue Q
+  insert edges into Q, keyed by weight
+  graph T = (V, E) with E empty
+  while T has fewer than n - 1 edges:
+    edge e = Q.removeMin()
+    let u, v be the endpoints of e
+    ru = forest.find(u)
+    rv = forest.find(v)
+    if ru != rv:
+      add edge e to E
+      forest.smartUnion(ru, rv)
+  return T
+```
+:::
+::::
+
+::: notes
+Heap: build O(m) (buildHeap); each removeMin O(log m).
+Sorted array: build O(m log m) (sort); each removeMin O(1) (take from the
+end, or keep an index).
+
+Disjoint sets: each edge looked at costs two finds; each edge kept, one
+union. The union is smart and find uses path compression.
+:::
+
+
+## Kruskal's Algorithm -- [analysis]{style="font-weight:normal"} {.smaller .algo2}
+
+:::: {.columns}
+::: {.column width="48%"}
+```{=html}
+<svg viewBox="62 96 532 366" width="450" xmlns="http://www.w3.org/2000/svg" style="max-width:100%; font-family:sans-serif; display:block; margin:0 auto;">
+<path d="M 98.6 389.8 C 627.2 436.8 627.2 61.6 464.8 117.6" stroke="#222" stroke-width="2.5" fill="none"/>
+<line x1="84.0" y1="246.4" x2="229.6" y2="134.4" stroke="#222" stroke-width="2.5"/>
+<line x1="84.0" y1="246.4" x2="257.6" y2="271.0" stroke="#222" stroke-width="2.5"/>
+<line x1="84.0" y1="246.4" x2="98.6" y2="389.8" stroke="#222" stroke-width="2.5"/>
+<line x1="229.6" y1="134.4" x2="464.8" y2="117.6" stroke="#222" stroke-width="2.5"/>
+<line x1="229.6" y1="134.4" x2="257.6" y2="271.0" stroke="#222" stroke-width="2.5"/>
+<line x1="464.8" y1="117.6" x2="257.6" y2="271.0" stroke="#222" stroke-width="2.5"/>
+<line x1="464.8" y1="117.6" x2="349.4" y2="271.0" stroke="#222" stroke-width="2.5"/>
+<line x1="464.8" y1="117.6" x2="464.8" y2="356.2" stroke="#222" stroke-width="2.5"/>
+<line x1="257.6" y1="271.0" x2="349.4" y2="271.0" stroke="#222" stroke-width="2.5"/>
+<line x1="257.6" y1="271.0" x2="98.6" y2="389.8" stroke="#222" stroke-width="2.5"/>
+<line x1="349.4" y1="271.0" x2="98.6" y2="389.8" stroke="#222" stroke-width="2.5"/>
+<line x1="349.4" y1="271.0" x2="285.6" y2="439.0" stroke="#222" stroke-width="2.5"/>
+<line x1="349.4" y1="271.0" x2="464.8" y2="356.2" stroke="#222" stroke-width="2.5"/>
+<line x1="98.6" y1="389.8" x2="285.6" y2="439.0" stroke="#222" stroke-width="2.5"/>
+<line x1="285.6" y1="439.0" x2="464.8" y2="356.2" stroke="#222" stroke-width="2.5"/>
+<text x="143.4" y="181.4" font-size="17" fill="#222" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">5</text>
+<text x="168.0" y="268.8" font-size="17" fill="#222" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">2</text>
+<text x="69.4" y="319.2" font-size="17" fill="#222" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">16</text>
+<text x="345.0" y="112.0" font-size="17" fill="#222" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">15</text>
+<text x="255.4" y="201.6" font-size="17" fill="#222" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">5</text>
+<text x="341.6" y="181.4" font-size="17" fill="#222" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">16</text>
+<text x="430.1" y="203.8" font-size="17" fill="#222" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">10</text>
+<text x="479.4" y="235.2" font-size="17" fill="#222" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">11</text>
+<text x="303.5" y="257.6" font-size="17" fill="#222" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">13</text>
+<text x="159.0" y="309.1" font-size="17" fill="#222" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">17</text>
+<text x="248.6" y="342.7" font-size="17" fill="#222" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">12</text>
+<text x="330.4" y="360.6" font-size="17" fill="#222" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">8</text>
+<text x="412.2" y="304.6" font-size="17" fill="#222" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">2</text>
+<text x="184.8" y="430.1" font-size="17" fill="#222" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">4</text>
+<text x="380.8" y="412.2" font-size="17" fill="#222" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">9</text>
+<text x="562.2" y="248.6" font-size="17" fill="#222" text-anchor="middle" dominant-baseline="central" stroke="#fff" stroke-width="5" paint-order="stroke">12</text>
+<circle cx="84.0" cy="246.4" r="17" fill="#d4e6ea" stroke="#111" stroke-width="2.2"/>
+<text x="84.0" y="246.4" font-size="17" text-anchor="middle" dominant-baseline="central" fill="#111">a</text>
+<circle cx="229.6" cy="134.4" r="17" fill="#d4e6ea" stroke="#111" stroke-width="2.2"/>
+<text x="229.6" y="134.4" font-size="17" text-anchor="middle" dominant-baseline="central" fill="#111">b</text>
+<circle cx="464.8" cy="117.6" r="17" fill="#d4e6ea" stroke="#111" stroke-width="2.2"/>
+<text x="464.8" y="117.6" font-size="17" text-anchor="middle" dominant-baseline="central" fill="#111">c</text>
+<circle cx="257.6" cy="271.0" r="17" fill="#d4e6ea" stroke="#111" stroke-width="2.2"/>
+<text x="257.6" y="271.0" font-size="17" text-anchor="middle" dominant-baseline="central" fill="#111">d</text>
+<circle cx="349.4" cy="271.0" r="17" fill="#d4e6ea" stroke="#111" stroke-width="2.2"/>
+<text x="349.4" y="271.0" font-size="17" text-anchor="middle" dominant-baseline="central" fill="#111">e</text>
+<circle cx="98.6" cy="389.8" r="17" fill="#d4e6ea" stroke="#111" stroke-width="2.2"/>
+<text x="98.6" y="389.8" font-size="17" text-anchor="middle" dominant-baseline="central" fill="#111">f</text>
+<circle cx="285.6" cy="439.0" r="17" fill="#d4e6ea" stroke="#111" stroke-width="2.2"/>
+<text x="285.6" y="439.0" font-size="17" text-anchor="middle" dominant-baseline="central" fill="#111">g</text>
+<circle cx="464.8" cy="356.2" r="17" fill="#d4e6ea" stroke="#111" stroke-width="2.2"/>
+<text x="464.8" y="356.2" font-size="17" text-anchor="middle" dominant-baseline="central" fill="#111">h</text>
+</svg>
+```
+
+```{=html}
+<table class="kpa kan">
+<tr><th>Priority Queue:</th><th>Total Running Time:</th></tr>
+<tr><td>Heap</td><td></td></tr>
+<tr><td>Sorted Array</td><td></td></tr>
+</table>
+```
+:::
+::: {.column width="52%"}
+```cpp
+KruskalMST(G):
+  DisjointSets forest
+  for each vertex v in V:
+    forest.makeSet(v)
+  PriorityQueue Q
+  insert edges into Q, keyed by weight
+  graph T = (V, E) with E empty
+  while T has fewer than n - 1 edges:
+    edge e = Q.removeMin()
+    let u, v be the endpoints of e
+    ru = forest.find(u)
+    rv = forest.find(v)
+    if ru != rv:
+      add edge e to E
+      forest.smartUnion(ru, rv)
+  return T
+```
+:::
+::::
+
+::: notes
+Up to m removeMins, up to 2m finds, n - 1 unions.
+
+Heap: O(m) + O(m log m) + O(m log* n) = O(m log m).
+Sorted array: O(m log m) + O(m) + O(m log* n) = O(m log m).
+
+Since m < n^2, log m < 2 log n, so both are O(m log n): the same as Prim's
+with a heap and an adjacency list.
+:::
+
+
+## Prim's or Kruskal's? {.smaller}
+
+```{=html}
+<table class="krt">
+<tr><th></th><th>Running time</th><th>Sparse: m = O(n)</th><th>Dense: m = O(n<sup>2</sup>)</th></tr>
+<tr><td>Prim's, heap + adj list</td><td>O(m log n)</td><td></td><td></td></tr>
+<tr><td>Prim's, unsorted array</td><td>O(n<sup>2</sup>)</td><td></td><td></td></tr>
+<tr><td>Kruskal's</td><td>O(m log n)</td><td></td><td></td></tr>
+</table>
+```
+
+&nbsp;
+
+Dense graph: use \_\_\_\_\_\_\_\_\_\_\_\_\_\_\_\_.
+
+::: notes
+Sparse: O(n log n), O(n^2), O(n log n). Prim's with a heap or Kruskal's.
+Dense: O(n^2 log n), O(n^2), O(n^2 log n). Prim's with an unsorted
+array.
+:::
+
+
+## Your Turn {.activity .smaller}
+
+Run Kruskal's algorithm on Friday's graph. &nbsp; Ties: alphabetical.
+
+```{=html}
+<svg viewBox="29 13 485 288" width="485" xmlns="http://www.w3.org/2000/svg" style="max-width:100%; font-family:sans-serif; display:block; margin:0 auto;">
+<line x1="56.7" y1="273.0" x2="100.8" y2="84.0" stroke="#fff" stroke-width="3.1"/>
+<line x1="100.8" y1="84.0" x2="199.5" y2="172.2" stroke="#fff" stroke-width="3.1"/>
+<line x1="100.8" y1="84.0" x2="388.5" y2="39.9" stroke="#fff" stroke-width="3.1"/>
+<line x1="199.5" y1="172.2" x2="388.5" y2="39.9" stroke="#fff" stroke-width="3.1"/>
+<line x1="56.7" y1="273.0" x2="199.5" y2="172.2" stroke="#fff" stroke-width="3.1"/>
+<line x1="199.5" y1="172.2" x2="409.5" y2="252.0" stroke="#fff" stroke-width="3.1"/>
+<line x1="388.5" y1="39.9" x2="487.2" y2="151.2" stroke="#fff" stroke-width="3.1"/>
+<line x1="409.5" y1="252.0" x2="487.2" y2="151.2" stroke="#fff" stroke-width="3.1"/>
+<line x1="56.7" y1="273.0" x2="409.5" y2="252.0" stroke="#fff" stroke-width="3.1"/>
+<text x="44.1" y="159.6" font-size="22" fill="#fff" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#447099" stroke-width="6" paint-order="stroke">2</text>
+<text x="136.5" y="144.9" font-size="22" fill="#fff" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#447099" stroke-width="6" paint-order="stroke">5</text>
+<text x="242.8" y="37.8" font-size="22" fill="#fff" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#447099" stroke-width="6" paint-order="stroke">7</text>
+<text x="311.6" y="117.6" font-size="22" fill="#fff" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#447099" stroke-width="6" paint-order="stroke">9</text>
+<text x="158.8" y="214.2" font-size="22" fill="#fff" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#447099" stroke-width="6" paint-order="stroke">8</text>
+<text x="332.6" y="182.7" font-size="22" fill="#fff" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#447099" stroke-width="6" paint-order="stroke">8</text>
+<text x="458.6" y="84.0" font-size="22" fill="#fff" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#447099" stroke-width="6" paint-order="stroke">4</text>
+<text x="466.2" y="205.8" font-size="22" fill="#fff" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#447099" stroke-width="6" paint-order="stroke">3</text>
+<text x="224.7" y="281.4" font-size="22" fill="#fff" font-weight="normal" text-anchor="middle" dominant-baseline="central" stroke="#447099" stroke-width="6" paint-order="stroke">7</text>
+<circle cx="56.7" cy="273.0" r="21" fill="#d4e6ea" stroke="#111" stroke-width="2.7"/>
+<text x="56.7" y="273.0" font-size="22" text-anchor="middle" dominant-baseline="central" fill="#111">A</text>
+<circle cx="100.8" cy="84.0" r="21" fill="#d4e6ea" stroke="#111" stroke-width="2.7"/>
+<text x="100.8" y="84.0" font-size="22" text-anchor="middle" dominant-baseline="central" fill="#111">B</text>
+<circle cx="199.5" cy="172.2" r="21" fill="#d4e6ea" stroke="#111" stroke-width="2.7"/>
+<text x="199.5" y="172.2" font-size="22" text-anchor="middle" dominant-baseline="central" fill="#111">C</text>
+<circle cx="388.5" cy="39.9" r="21" fill="#d4e6ea" stroke="#111" stroke-width="2.7"/>
+<text x="388.5" y="39.9" font-size="22" text-anchor="middle" dominant-baseline="central" fill="#111">D</text>
+<circle cx="409.5" cy="252.0" r="21" fill="#d4e6ea" stroke="#111" stroke-width="2.7"/>
+<text x="409.5" y="252.0" font-size="22" text-anchor="middle" dominant-baseline="central" fill="#111">E</text>
+<circle cx="487.2" cy="151.2" r="21" fill="#d4e6ea" stroke="#111" stroke-width="2.7"/>
+<text x="487.2" y="151.2" font-size="22" text-anchor="middle" dominant-baseline="central" fill="#111">F</text>
+</svg>
+```
+
+Which edges? &nbsp; Total weight? &nbsp; Same tree as Prim's?
+
+::: notes
+Sorted: (A,B) 2, (E,F) 3, (D,F) 4, (B,C) 5, (A,E) 7, (B,D) 7, (A,C) 8,
+(C,E) 8, (C,D) 9.
+
+Keep (A,B), (E,F), (D,F), (B,C): trees {A,B,C} and {D,E,F}.
+(A,E) 7 joins them: 5 edges, done.
+
+MST: (A,B) 2, (E,F) 3, (D,F) 4, (B,C) 5, (A,E) 7. Total 21.
+
+Friday's Prim's tree had (B,D) 7 instead of (A,E) 7: the same weight, a
+different tree. With a tie, the MST need not be unique. If (B,D) came
+first, Kruskal's would find Prim's tree.
+:::
+
+
+## Final Exam {.smaller}
+
+**Self-scheduled in ORCA, December 16–19.**
+
+&nbsp;
+
+**Final Practice** is open, and stays open through the exam period.
